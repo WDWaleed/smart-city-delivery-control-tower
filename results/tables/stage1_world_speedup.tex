@@ -1,0 +1,18 @@
+% Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)
+\begin{table}[htbp]
+\centering
+\caption{Runtime Comparison and Speedup Factor: Pure-Python Loop vs NumPy Vectorized World Construction | \stampline}
+\label{tab:stage1_world_speedup}
+\begin{tabular}{rrrrrrr}
+\toprule
+Grid Size (N) & Total Cells & Loop Mean (ms) & Loop 95\% CI (ms) & Vectorized Mean (ms) & Vec 95\% CI (ms) & Speedup (x) \\
+\midrule
+20 & 400 & 1.626000 & 2.003000 & 0.308000 & 0.024000 & 5.280000 \\
+22 & 484 & 0.708000 & 0.096000 & 0.308000 & 0.034000 & 2.300000 \\
+30 & 900 & 1.214000 & 0.119000 & 0.381000 & 0.020000 & 3.180000 \\
+200 & 40000 & 88.341000 & 8.479000 & 11.592000 & 0.867000 & 7.620000 \\
+1000 & 1000000 & 3701.035000 & 1446.079000 & 372.060000 & 68.276000 & 9.950000 \\
+\bottomrule
+\end{tabular}
+
+\end{table}

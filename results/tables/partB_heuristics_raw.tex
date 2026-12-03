@@ -1,0 +1,163 @@
+% Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)
+\begin{table}[htbp]
+\centering
+\caption{Raw Per-Scenario Search Experiment Log | \stampline}
+\label{tab:partB_heuristics_raw}
+\begin{tabular}{rllllrlrrrrrr}
+\toprule
+scenario\_k & scenario\_key & config & algo & heuristic & success & status & cost & plan\_length & expanded\_nodes & generated\_nodes & peak\_stored & duration\_seconds \\
+\midrule
+0 & SCN-000 & UCS (h=0) & ucs & zero & True & SUCCESS & 187.000000 & 30 & 2037 & 6302 & 2272 & 0.103319 \\
+0 & SCN-000 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 187.000000 & 30 & 1350 & 1575 & 1599 & 0.073983 \\
+0 & SCN-000 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 187.000000 & 30 & 192 & 330 & 424 & 0.018784 \\
+0 & SCN-000 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 187.000000 & 30 & 42 & 94 & 141 & 0.006062 \\
+0 & SCN-000 & Greedy + Own & greedy & own & True & SUCCESS & 209.000000 & 34 & 38 & 96 & 96 & 0.007015 \\
+1 & SCN-001 & UCS (h=0) & ucs & zero & True & SUCCESS & 143.000000 & 44 & 3173 & 10119 & 3639 & 0.141315 \\
+1 & SCN-001 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 143.000000 & 44 & 1654 & 2083 & 2125 & 0.071584 \\
+1 & SCN-001 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 143.000000 & 44 & 467 & 650 & 703 & 0.024207 \\
+1 & SCN-001 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 143.000000 & 44 & 71 & 118 & 161 & 0.007544 \\
+1 & SCN-001 & Greedy + Own & greedy & own & True & SUCCESS & 151.000000 & 44 & 45 & 100 & 100 & 0.005110 \\
+2 & SCN-002 & UCS (h=0) & ucs & zero & True & SUCCESS & 295.000000 & 130 & 58003 & 166749 & 59451 & 2.740054 \\
+2 & SCN-002 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 295.000000 & 130 & 50504 & 59649 & 46260 & 2.685233 \\
+2 & SCN-002 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 295.000000 & 130 & 25105 & 28201 & 27674 & 1.752946 \\
+2 & SCN-002 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 295.000000 & 130 & 1643 & 2110 & 2306 & 0.225435 \\
+2 & SCN-002 & Greedy + Own & greedy & own & True & SUCCESS & 421.000000 & 189 & 262 & 548 & 520 & 0.046569 \\
+3 & SCN-003 & UCS (h=0) & ucs & zero & True & SUCCESS & 270.000000 & 98 & 41131 & 119847 & 43737 & 1.933041 \\
+3 & SCN-003 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 270.000000 & 98 & 30569 & 35182 & 33130 & 1.704610 \\
+3 & SCN-003 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 270.000000 & 98 & 9830 & 11760 & 12104 & 0.569660 \\
+3 & SCN-003 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 270.000000 & 98 & 433 & 651 & 787 & 0.110837 \\
+3 & SCN-003 & Greedy + Own & greedy & own & True & SUCCESS & 394.000000 & 119 & 194 & 407 & 385 & 0.042018 \\
+4 & SCN-004 & UCS (h=0) & ucs & zero & True & SUCCESS & 162.000000 & 56 & 2566 & 8282 & 2828 & 0.143290 \\
+4 & SCN-004 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 162.000000 & 56 & 1717 & 2093 & 1797 & 0.099128 \\
+4 & SCN-004 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 162.000000 & 56 & 667 & 855 & 953 & 0.031907 \\
+4 & SCN-004 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 162.000000 & 56 & 201 & 299 & 384 & 0.018430 \\
+4 & SCN-004 & Greedy + Own & greedy & own & True & SUCCESS & 216.000000 & 56 & 79 & 190 & 176 & 0.009228 \\
+5 & SCN-005 & UCS (h=0) & ucs & zero & True & SUCCESS & 155.000000 & 58 & 4680 & 13137 & 5088 & 0.182433 \\
+5 & SCN-005 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 155.000000 & 62 & 3059 & 3612 & 3401 & 0.116436 \\
+5 & SCN-005 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 155.000000 & 58 & 1485 & 1818 & 1998 & 0.080354 \\
+5 & SCN-005 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 155.000000 & 58 & 250 & 393 & 519 & 0.025734 \\
+5 & SCN-005 & Greedy + Own & greedy & own & True & SUCCESS & 216.000000 & 66 & 75 & 155 & 154 & 0.014862 \\
+6 & SCN-006 & UCS (h=0) & ucs & zero & True & SUCCESS & 167.000000 & 38 & 1530 & 4404 & 1672 & 0.081475 \\
+6 & SCN-006 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 167.000000 & 38 & 888 & 1067 & 1098 & 0.042642 \\
+6 & SCN-006 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 167.000000 & 38 & 272 & 377 & 409 & 0.021317 \\
+6 & SCN-006 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 167.000000 & 38 & 42 & 84 & 126 & 0.007800 \\
+6 & SCN-006 & Greedy + Own & greedy & own & True & SUCCESS & 170.000000 & 38 & 38 & 81 & 81 & 0.005810 \\
+7 & SCN-007 & UCS (h=0) & ucs & zero & True & SUCCESS & 178.000000 & 82 & 4406 & 14293 & 4626 & 0.180628 \\
+7 & SCN-007 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 178.000000 & 82 & 2843 & 3374 & 3019 & 0.107327 \\
+7 & SCN-007 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 178.000000 & 82 & 1652 & 2038 & 2252 & 0.084763 \\
+7 & SCN-007 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 178.000000 & 82 & 464 & 672 & 767 & 0.051258 \\
+7 & SCN-007 & Greedy + Own & greedy & own & True & SUCCESS & 250.000000 & 84 & 158 & 386 & 356 & 0.016651 \\
+8 & SCN-008 & UCS (h=0) & ucs & zero & True & SUCCESS & 106.000000 & 68 & 3444 & 10599 & 3608 & 0.142020 \\
+8 & SCN-008 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 109.000000 & 66 & 3076 & 3739 & 2618 & 0.151294 \\
+8 & SCN-008 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 106.000000 & 68 & 629 & 870 & 989 & 0.030829 \\
+8 & SCN-008 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 106.000000 & 68 & 108 & 207 & 304 & 0.009449 \\
+8 & SCN-008 & Greedy + Own & greedy & own & True & SUCCESS & 146.000000 & 68 & 74 & 188 & 187 & 0.014479 \\
+9 & SCN-009 & UCS (h=0) & ucs & zero & True & SUCCESS & 339.000000 & 90 & 15835 & 43866 & 16736 & 0.649189 \\
+9 & SCN-009 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 339.000000 & 90 & 12209 & 13471 & 13232 & 0.639753 \\
+9 & SCN-009 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 339.000000 & 90 & 3235 & 3822 & 4092 & 0.420926 \\
+9 & SCN-009 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 339.000000 & 90 & 515 & 722 & 872 & 0.086169 \\
+9 & SCN-009 & Greedy + Own & greedy & own & True & SUCCESS & 395.000000 & 96 & 122 & 243 & 238 & 0.015178 \\
+10 & SCN-010 & UCS (h=0) & ucs & zero & True & SUCCESS & 249.000000 & 58 & 3332 & 9930 & 3578 & 0.162754 \\
+10 & SCN-010 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 249.000000 & 58 & 2395 & 2777 & 2652 & 0.096966 \\
+10 & SCN-010 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 249.000000 & 58 & 978 & 1281 & 1346 & 0.088016 \\
+10 & SCN-010 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 249.000000 & 58 & 107 & 192 & 260 & 0.031596 \\
+10 & SCN-010 & Greedy + Own & greedy & own & True & SUCCESS & 366.000000 & 88 & 118 & 251 & 237 & 0.033763 \\
+11 & SCN-011 & UCS (h=0) & ucs & zero & True & SUCCESS & 207.000000 & 59 & 3193 & 10242 & 3385 & 0.159983 \\
+11 & SCN-011 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 207.000000 & 59 & 2206 & 2699 & 2605 & 0.151112 \\
+11 & SCN-011 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 207.000000 & 59 & 944 & 1240 & 1227 & 0.057537 \\
+11 & SCN-011 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 207.000000 & 59 & 340 & 557 & 581 & 0.032959 \\
+11 & SCN-011 & Greedy + Own & greedy & own & True & SUCCESS & 251.000000 & 63 & 79 & 185 & 182 & 0.007413 \\
+12 & SCN-012 & UCS (h=0) & ucs & zero & True & SUCCESS & 261.000000 & 56 & 1765 & 5013 & 1953 & 0.068688 \\
+12 & SCN-012 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 261.000000 & 56 & 1157 & 1323 & 1313 & 0.089212 \\
+12 & SCN-012 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 261.000000 & 56 & 325 & 408 & 460 & 0.028064 \\
+12 & SCN-012 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 261.000000 & 56 & 60 & 118 & 176 & 0.008720 \\
+12 & SCN-012 & Greedy + Own & greedy & own & True & SUCCESS & 284.000000 & 56 & 58 & 124 & 124 & 0.016771 \\
+13 & SCN-013 & UCS (h=0) & ucs & zero & True & SUCCESS & 211.000000 & 110 & 29159 & 91569 & 30255 & 1.572939 \\
+13 & SCN-013 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 213.000000 & 110 & 26848 & 33494 & 22855 & 1.604760 \\
+13 & SCN-013 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 211.000000 & 110 & 11420 & 13345 & 12989 & 0.758271 \\
+13 & SCN-013 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 211.000000 & 110 & 1289 & 1854 & 1955 & 0.198371 \\
+13 & SCN-013 & Greedy + Own & greedy & own & True & SUCCESS & 399.000000 & 176 & 364 & 802 & 720 & 0.075869 \\
+14 & SCN-014 & UCS (h=0) & ucs & zero & True & SUCCESS & 234.000000 & 67 & 13256 & 43008 & 14864 & 0.810714 \\
+14 & SCN-014 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 234.000000 & 67 & 8563 & 10252 & 10256 & 0.360192 \\
+14 & SCN-014 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 234.000000 & 67 & 1771 & 2451 & 2739 & 0.119212 \\
+14 & SCN-014 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 234.000000 & 67 & 283 & 469 & 533 & 0.046829 \\
+14 & SCN-014 & Greedy + Own & greedy & own & True & SUCCESS & 268.000000 & 62 & 74 & 197 & 196 & 0.013502 \\
+15 & SCN-015 & UCS (h=0) & ucs & zero & True & SUCCESS & 250.000000 & 92 & 26761 & 79046 & 28414 & 1.182046 \\
+15 & SCN-015 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 250.000000 & 92 & 17716 & 20674 & 19624 & 0.717869 \\
+15 & SCN-015 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 250.000000 & 92 & 5973 & 7264 & 7588 & 0.372029 \\
+15 & SCN-015 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 250.000000 & 92 & 567 & 819 & 930 & 0.130902 \\
+15 & SCN-015 & Greedy + Own & greedy & own & True & SUCCESS & 272.000000 & 92 & 132 & 289 & 280 & 0.027827 \\
+16 & SCN-016 & UCS (h=0) & ucs & zero & True & SUCCESS & 219.000000 & 78 & 17488 & 55593 & 19216 & 0.835299 \\
+16 & SCN-016 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 219.000000 & 78 & 10616 & 13274 & 11838 & 0.507638 \\
+16 & SCN-016 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 219.000000 & 78 & 3749 & 4643 & 4615 & 0.256196 \\
+16 & SCN-016 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 219.000000 & 78 & 171 & 309 & 408 & 0.027546 \\
+16 & SCN-016 & Greedy + Own & greedy & own & True & SUCCESS & 250.000000 & 82 & 100 & 229 & 225 & 0.013938 \\
+17 & SCN-017 & UCS (h=0) & ucs & zero & True & SUCCESS & 172.000000 & 62 & 4746 & 13952 & 5332 & 0.185733 \\
+17 & SCN-017 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 172.000000 & 64 & 2260 & 2773 & 2748 & 0.122520 \\
+17 & SCN-017 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 172.000000 & 62 & 739 & 964 & 1017 & 0.046394 \\
+17 & SCN-017 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 172.000000 & 62 & 137 & 238 & 326 & 0.019087 \\
+17 & SCN-017 & Greedy + Own & greedy & own & True & SUCCESS & 191.000000 & 66 & 77 & 182 & 180 & 0.011748 \\
+18 & SCN-018 & UCS (h=0) & ucs & zero & True & SUCCESS & 259.000000 & 61 & 7546 & 24368 & 8271 & 0.322278 \\
+18 & SCN-018 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 259.000000 & 61 & 4736 & 5842 & 5549 & 0.236701 \\
+18 & SCN-018 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 259.000000 & 61 & 1423 & 1968 & 1993 & 0.091467 \\
+18 & SCN-018 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 259.000000 & 61 & 109 & 216 & 303 & 0.016331 \\
+18 & SCN-018 & Greedy + Own & greedy & own & True & SUCCESS & 278.000000 & 61 & 62 & 160 & 160 & 0.010323 \\
+19 & SCN-019 & UCS (h=0) & ucs & zero & True & SUCCESS & 235.000000 & 63 & 1730 & 4995 & 1905 & 0.070749 \\
+19 & SCN-019 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 235.000000 & 63 & 1204 & 1403 & 1381 & 0.049029 \\
+19 & SCN-019 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 235.000000 & 63 & 575 & 727 & 755 & 0.030581 \\
+19 & SCN-019 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 235.000000 & 63 & 111 & 182 & 244 & 0.012863 \\
+19 & SCN-019 & Greedy + Own & greedy & own & True & SUCCESS & 241.000000 & 63 & 63 & 138 & 138 & 0.009933 \\
+20 & SCN-020 & UCS (h=0) & ucs & zero & True & SUCCESS & 231.000000 & 101 & 7366 & 20395 & 7676 & 0.281810 \\
+20 & SCN-020 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 231.000000 & 101 & 5523 & 6378 & 5382 & 0.198268 \\
+20 & SCN-020 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 231.000000 & 101 & 3029 & 3439 & 3493 & 0.130578 \\
+20 & SCN-020 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 231.000000 & 101 & 453 & 598 & 675 & 0.044419 \\
+20 & SCN-020 & Greedy + Own & greedy & own & True & SUCCESS & 251.000000 & 101 & 269 & 498 & 435 & 0.034480 \\
+21 & SCN-021 & UCS (h=0) & ucs & zero & True & SUCCESS & 299.000000 & 78 & 15888 & 50139 & 17338 & 0.727155 \\
+21 & SCN-021 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 299.000000 & 78 & 9831 & 11717 & 11204 & 0.487621 \\
+21 & SCN-021 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 299.000000 & 78 & 3786 & 4749 & 4827 & 0.317284 \\
+21 & SCN-021 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 299.000000 & 78 & 394 & 626 & 626 & 0.086534 \\
+21 & SCN-021 & Greedy + Own & greedy & own & True & SUCCESS & 363.000000 & 86 & 97 & 218 & 214 & 0.018397 \\
+22 & SCN-022 & UCS (h=0) & ucs & zero & True & SUCCESS & 115.000000 & 64 & 7745 & 23156 & 8669 & 0.353820 \\
+22 & SCN-022 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 115.000000 & 64 & 4528 & 5834 & 5112 & 0.239287 \\
+22 & SCN-022 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 115.000000 & 64 & 1503 & 1776 & 1851 & 0.108186 \\
+22 & SCN-022 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 115.000000 & 64 & 191 & 287 & 361 & 0.025251 \\
+22 & SCN-022 & Greedy + Own & greedy & own & True & SUCCESS & 129.000000 & 64 & 86 & 187 & 183 & 0.024537 \\
+23 & SCN-023 & UCS (h=0) & ucs & zero & True & SUCCESS & 140.000000 & 94 & 33144 & 110864 & 36804 & 1.834777 \\
+23 & SCN-023 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 142.000000 & 93 & 30309 & 39102 & 27099 & 2.080057 \\
+23 & SCN-023 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 140.000000 & 96 & 6380 & 7850 & 7965 & 0.475940 \\
+23 & SCN-023 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 140.000000 & 94 & 717 & 1164 & 1448 & 0.162750 \\
+23 & SCN-023 & Greedy + Own & greedy & own & True & SUCCESS & 221.000000 & 111 & 166 & 411 & 399 & 0.042148 \\
+24 & SCN-024 & UCS (h=0) & ucs & zero & True & SUCCESS & 129.000000 & 77 & 5573 & 16905 & 5772 & 0.208475 \\
+24 & SCN-024 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 131.000000 & 76 & 5612 & 6756 & 4319 & 0.261905 \\
+24 & SCN-024 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 129.000000 & 77 & 1966 & 2410 & 2427 & 0.093373 \\
+24 & SCN-024 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 129.000000 & 77 & 535 & 721 & 762 & 0.052794 \\
+24 & SCN-024 & Greedy + Own & greedy & own & True & SUCCESS & 203.000000 & 101 & 304 & 621 & 518 & 0.039934 \\
+25 & SCN-025 & UCS (h=0) & ucs & zero & True & SUCCESS & 286.000000 & 96 & 10975 & 31647 & 11255 & 0.429727 \\
+25 & SCN-025 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 286.000000 & 98 & 8719 & 10050 & 8988 & 0.308765 \\
+25 & SCN-025 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 286.000000 & 96 & 4737 & 5540 & 5527 & 0.244849 \\
+25 & SCN-025 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 286.000000 & 96 & 703 & 1003 & 1079 & 0.082267 \\
+25 & SCN-025 & Greedy + Own & greedy & own & True & SUCCESS & 405.000000 & 126 & 412 & 799 & 670 & 0.042508 \\
+26 & SCN-026 & UCS (h=0) & ucs & zero & True & SUCCESS & 536.000000 & 101 & 11641 & 35075 & 11925 & 0.485895 \\
+26 & SCN-026 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 536.000000 & 101 & 10660 & 11813 & 11026 & 0.403919 \\
+26 & SCN-026 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 536.000000 & 101 & 3414 & 4124 & 3975 & 0.172008 \\
+26 & SCN-026 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 536.000000 & 101 & 939 & 1249 & 1348 & 0.084174 \\
+26 & SCN-026 & Greedy + Own & greedy & own & True & SUCCESS & 568.000000 & 101 & 134 & 331 & 322 & 0.014563 \\
+27 & SCN-027 & UCS (h=0) & ucs & zero & True & SUCCESS & 96.000000 & 61 & 2584 & 7969 & 2826 & 0.088715 \\
+27 & SCN-027 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 98.000000 & 57 & 1482 & 1916 & 1449 & 0.087100 \\
+27 & SCN-027 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 96.000000 & 61 & 491 & 660 & 711 & 0.044339 \\
+27 & SCN-027 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 96.000000 & 61 & 70 & 124 & 177 & 0.016005 \\
+27 & SCN-027 & Greedy + Own & greedy & own & True & SUCCESS & 112.000000 & 53 & 53 & 115 & 115 & 0.012131 \\
+28 & SCN-028 & UCS (h=0) & ucs & zero & True & SUCCESS & 209.000000 & 99 & 23907 & 69883 & 26407 & 1.130895 \\
+28 & SCN-028 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 209.000000 & 99 & 12034 & 14495 & 13555 & 0.614821 \\
+28 & SCN-028 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 209.000000 & 99 & 2535 & 3072 & 3217 & 0.187935 \\
+28 & SCN-028 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 209.000000 & 99 & 543 & 767 & 876 & 0.139734 \\
+28 & SCN-028 & Greedy + Own & greedy & own & True & SUCCESS & 319.000000 & 131 & 199 & 415 & 395 & 0.049055 \\
+29 & SCN-029 & UCS (h=0) & ucs & zero & True & SUCCESS & 202.000000 & 76 & 4385 & 13337 & 4697 & 0.173954 \\
+29 & SCN-029 & A* + B1 (Manhattan) & astar & b1 & True & SUCCESS & 202.000000 & 76 & 2789 & 3364 & 2916 & 0.114674 \\
+29 & SCN-029 & A* + B2 (Max Relaxed) & astar & b2 & True & SUCCESS & 202.000000 & 76 & 1225 & 1510 & 1529 & 0.061159 \\
+29 & SCN-029 & A* + Own (Combined MST) & astar & own & True & SUCCESS & 202.000000 & 76 & 135 & 239 & 319 & 0.012411 \\
+29 & SCN-029 & Greedy + Own & greedy & own & True & SUCCESS & 259.000000 & 76 & 79 & 188 & 188 & 0.007413 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
