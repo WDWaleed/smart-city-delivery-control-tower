@@ -1,6 +1,6 @@
 **Sample Performance Table**
 
-*Group Stamp: Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)*
+*Group Stamp: Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549) | Zain Ul Abdin (534666)*
 
 | Algorithm | Nodes Expanded | Solution Cost |
 | --------- | -------------- | ------------- |

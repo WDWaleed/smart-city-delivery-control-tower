@@ -126,12 +126,12 @@ def save_figure(
             STAMP,
             ha="center",
             va="bottom",
-            fontsize=8,
+            fontsize=7.5,
             color="#555555",
             family="sans-serif",
         )
-        # Ensure bottom margin accommodates footer
-        fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.08))
+        # Ensure bottom margin accommodates footer without overlapping x-axis labels
+        fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.16))
 
     png_path = target_dir / f"{name}.png"
     pdf_path = target_dir / f"{name}.pdf"
