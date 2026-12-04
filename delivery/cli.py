@@ -15,7 +15,13 @@ from typing import Any, Dict, List, Optional
 from delivery.certificate import FeasibilityCertificate, FeasibilityStatus, certify_feasibility
 from delivery.heuristics.base import ZeroHeuristic
 from delivery.heuristics.baselines import ManhattanNearestStopHeuristic, MaxRelaxedDistanceHeuristic
-from delivery.instance import get_canonical_instance, load_instance, save_instance
+from delivery.instance import (
+    get_canonical_instance,
+    get_canonical_project_instance,
+    load_instance,
+    load_project_instance,
+    save_instance,
+)
 from delivery.overrides import parse_cli_overrides, apply_overrides
 from delivery.search.astar import astar_search
 from delivery.search.bfs import breadth_first_search
@@ -35,14 +41,15 @@ def cmd_instance(args):
     print(banner("CANONICAL PROBLEM INSTANCE"))
 
     if args.cms:
-        inst = load_instance(args.cms)
+        inst, ext = load_project_instance(args.cms)
         if args.save:
-            save_instance(inst)
+            save_instance(inst, project_ext=ext)
     else:
-        inst = get_canonical_instance()
+        inst, ext = get_canonical_project_instance()
 
     if args.json:
-        print(json.dumps(inst.to_dict(), indent=2))
+        payload = {"oel_instance": inst.to_dict(), "project_extension": ext.to_dict()}
+        print(json.dumps(payload, indent=2))
         return
 
     print(f"Instance ID:            {inst.id}")
@@ -54,7 +61,16 @@ def cmd_instance(args):
     print(f"Adversary / Rival:      {inst.adversary} (search depth: {inst.adversary_search_depth} plies)")
     print(f"Simulator Slip Rate:    {inst.slip_probability * 100:.1f}%")
     print(f"Assigned Twists:        {', '.join(inst.twists)}")
-    print(f"Configured Members:     {', '.join(inst.cms_ids)}")
+    print(f"Instance CMS IDs:       {', '.join(inst.cms_ids)}")
+    print("--- Project Extension ---")
+    print(f"Fleet Size / Capacity:  {ext.fleet_size} vehicles, capacity={ext.vehicle_capacity}")
+    print(f"Special Parcel Classes: {', '.join(ext.special_parcel_classes)}")
+    print(f"Vehicle Capabilities:   {ext.vehicle_capabilities}")
+    print(f"Parcels (Daily/Stress): {ext.parcels_per_day} / {ext.stress_test_parcels}")
+    print(f"Horizon / Window / Bays:{ext.horizon_slots} slots, window={ext.time_window_width_slots}, charging_bays={ext.charging_bays}")
+    print(f"BN Extra Causes:        {', '.join(ext.bn_extra_causes)}")
+    print(f"Risk Lambda:            {ext.risk_lambda}")
+    print(f"Disruptions ({len(ext.disruptions)}):        {ext.disruptions}")
 
 
 def cmd_plan(args):

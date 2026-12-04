@@ -10,10 +10,14 @@ import pytest
 from delivery.instance import (
     PINNED_SCRIPT_SHA256,
     Instance,
+    ProjectExtension,
     derive_seed_from_ids,
     get_canonical_instance,
+    get_canonical_project_instance,
     load_instance,
+    load_project_instance,
     load_saved_instance,
+    load_saved_project_extension,
     save_instance,
     verify_instructor_script_hash,
 )
@@ -125,3 +129,40 @@ def test_cli_instance_command():
     assert "CANONICAL PROBLEM INSTANCE" in res.stdout
     assert "432382d9" in res.stdout
     assert "chaser" in res.stdout
+    assert "Project Extension" in res.stdout
+    assert "Risk Lambda" in res.stdout
+
+
+def test_project_extension_invariants_and_persistence(tmp_path):
+    """Validates ProjectExtension invariants and project.json roundtrip."""
+    inst, ext = get_canonical_project_instance()
+    assert inst.id == "432382d9"
+    assert isinstance(ext, ProjectExtension)
+
+    assert 3 <= ext.fleet_size <= 5
+    assert 4 <= ext.vehicle_capacity <= 8
+    assert len(ext.vehicle_capabilities) == ext.fleet_size
+    assert len(ext.special_parcel_classes) == 2
+    assert len(set(ext.special_parcel_classes)) == 2
+
+    # Every special class must be supported by at least one vehicle
+    for cls_name in ext.special_parcel_classes:
+        assert any(cls_name in caps for caps in ext.vehicle_capabilities)
+
+    assert 30 <= ext.parcels_per_day <= 60
+    assert 100 <= ext.stress_test_parcels <= 150
+    assert ext.horizon_slots in (8, 10, 12)
+    assert 2 <= ext.time_window_width_slots <= 4
+    assert 1 <= ext.charging_bays <= 2
+    assert len(ext.bn_extra_causes) == 2
+    assert len(set(ext.bn_extra_causes)) == 2
+    assert ext.risk_lambda > 0.0
+
+    assert len(ext.disruptions) == 3
+    disruption_types = [d["type"] for d in ext.disruptions]
+    assert len(set(disruption_types)) == 3
+
+    out_dir = save_instance(inst, target_dir=tmp_path / inst.id, project_ext=ext)
+    assert (out_dir / "project.json").exists()
+    loaded_ext = load_saved_project_extension(inst.id, instances_root=tmp_path)
+    assert loaded_ext == ext

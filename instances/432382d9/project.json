@@ -1,0 +1,54 @@
+{
+  "fleet_size": 4,
+  "vehicle_capacity": 4,
+  "vehicle_capabilities": [
+    [
+      "standard",
+      "cold_chain"
+    ],
+    [
+      "standard",
+      "hazmat"
+    ],
+    [
+      "standard",
+      "hazmat"
+    ],
+    [
+      "standard",
+      "cold_chain",
+      "hazmat"
+    ]
+  ],
+  "special_parcel_classes": [
+    "cold_chain",
+    "hazmat"
+  ],
+  "parcels_per_day": 60,
+  "stress_test_parcels": 134,
+  "horizon_slots": 8,
+  "time_window_width_slots": 2,
+  "charging_bays": 2,
+  "bn_extra_causes": [
+    "public_event",
+    "driver_fatigue"
+  ],
+  "risk_lambda": 1.43,
+  "disruptions": [
+    {
+      "slot": 3,
+      "type": "road_closure",
+      "target": 2
+    },
+    {
+      "slot": 4,
+      "type": "rush_parcel",
+      "target": 5
+    },
+    {
+      "slot": 6,
+      "type": "vehicle_breakdown",
+      "target": 1
+    }
+  ]
+}
