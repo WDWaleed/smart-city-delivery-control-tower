@@ -13,6 +13,7 @@ dependencies = [
     "pytest",
     "pyyaml",
     "python-dotenv",
+    "pgmpy>=1.1.2",
 ]
 
 [tool.uv]

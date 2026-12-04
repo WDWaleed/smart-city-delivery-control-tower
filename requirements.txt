@@ -14,3 +14,4 @@ pyyaml==6.0.4
 python-dotenv==1.2.4
 pillow==13.0.0
 requests==2.34.2
+pgmpy==1.1.2
