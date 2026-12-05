@@ -40,22 +40,36 @@ pip install -r requirements.txt -c constraints.txt
 
 ## 2. Quickstart (CLI & Tests)
 
+> **Interpreter convention:** all commands below mean the project virtual-environment
+> interpreter, not whatever `python` happens to be on `PATH`.
+> - Windows: `.\\.venv\\Scripts\\python.exe`
+> - Linux / macOS: `./.venv/bin/python`
+>
+> If `python -m pytest` reports `No module named pytest`, the venv was not used.
+
 Run the fast unit/integration test suite:
 ```bash
-pytest -q
+# Windows
+.\.venv\Scripts\python.exe -m pytest -q
+# Linux / macOS
+./.venv/bin/python -m pytest -q
 ```
 
 Run the full suite including clean-clone reproducibility (`@pytest.mark.slow`):
 ```bash
-pytest -m slow -q
+# Windows
+.\.venv\Scripts\python.exe -m pytest -m slow -q
+# Linux / macOS
+./.venv/bin/python -m pytest -m slow -q
 ```
 
 Inspect the canonical instance, certify feasibility, or run a live-parameter override:
 ```bash
-python -m delivery.cli instance
-python -m delivery.cli certify
-python -m delivery.cli plan --algo astar --heuristic own
-python -m delivery.cli rerun --algo astar --heuristic own --set slip_probability=0.0
+# Windows
+.\.venv\Scripts\python.exe -m delivery.cli instance
+.\.venv\Scripts\python.exe -m delivery.cli certify
+.\.venv\Scripts\python.exe -m delivery.cli plan --algo astar --heuristic own
+.\.venv\Scripts\python.exe -m delivery.cli rerun --algo astar --heuristic own --set slip_probability=0.0
 ```
 
 ---
@@ -66,11 +80,13 @@ python -m delivery.cli rerun --algo astar --heuristic own --set slip_probability
 
 ```bash
 # Quick validation mode (~3.7 min): 3-5 scenarios, 4 games, isolated under results/quick/
-python run_all.py --quick
+.\.venv\Scripts\python.exe run_all.py --quick
 
 # Full official reproduction mode (writes results/tables/, results/figures/, results/numbers.json, report/generated_numbers.tex)
-python run_all.py
+.\.venv\Scripts\python.exe run_all.py
 ```
+
+> On Linux/macOS use `./.venv/bin/python run_all.py` instead.
 
 Useful flags: `--only STAGE1,STAGE2`, `--fresh` (bypass cache), `--llm-mode {replay,live}` (default `replay` for offline determinism), `--workers N` (serial default `1`).
 
@@ -112,7 +128,7 @@ python -m delivery.cli instance --cms 513303 522356 514549 --save
 - `oel_instance.py`: Unmodified instructor instance generator (SHA-256 pinned).
 - `run_all.py`: Dependency-aware single-command reproduction pipeline.
 - `delivery/`: Core package (`world/`, `twists/`, `search/`, `heuristics/`, `sim/`, `game/`, `agents/`, `llm/`, `experiments/`, `ui/`, `cli.py`, `stamp.py`).
-- `config/`: Group members (`members.json`), tuned rival weights (`tuned_weights.json`), and LLM request suite.
+- `config/`: Stamp members (`members.json`, 3 OEL IDs), report roster (`group_members.json`, 4 members), tuned rival weights (`tuned_weights.json`), and LLM request suite.
 - `instances/`: Saved canonical instance JSON.
 - `tests/`: Unit, integration, contract, UI, and clean-clone reproducibility tests.
 - `docs/`: Technical specs (`transition_model.md`, `decisions.md`, `source_audit.md`, `viva_live_changes.md`, `failure_analysis.md`).
