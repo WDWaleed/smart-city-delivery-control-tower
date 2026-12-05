@@ -1,6 +1,7 @@
 # CS-370 AI Open Ended Lab: Autonomous Delivery Agent
 
 **Group Stamp:** `Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)`  
+**Report Authors:** Muhammad Waleed Ahmed (513303), Ahmad Raza (522356), Ali Hamza (514549), Zain Ul Abdin (534666)  
 **Canonical Instance:** `432382d9` (22×22 grid, 5 delivery stops, `chaser` rival at depth 6, slip `p=0.23`, twists: `fog_partial_observability`, `one_way_streets`, approved 3rd twist: `fragile_parcel`)
 
 Autonomous delivery agent operating in a 2D grid city under terrain costs, stochastic slip dynamics, dynamic city twists, adversarial rival pursuit (`chaser`), and an LLM-based natural-language dispatcher.
@@ -10,19 +11,19 @@ Autonomous delivery agent operating in a 2D grid city under terrain costs, stoch
 ## 1. Environment Setup & Installation
 
 ### Prerequisites
-- **Python:** $\ge 3.11$ (tested on Python `3.12.3`, Windows 11 x86_64)
+- **Python:** $\ge 3.11$ (this workspace verified on Python `3.13.5`, Windows 11 x86_64; `3.12` is also supported)
 - **Package manager:** `uv` (recommended) or standard `python` + `pip`
 
 ### Recommended Setup (`uv`)
 ```bash
-uv venv .venv --python 3.12
+uv venv .venv --python 3.13
 uv pip install -r requirements.txt -c constraints.txt
 ```
 
 ### Standard `pip` Setup
 **Windows (PowerShell):**
 ```powershell
-py -3.12 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt -c constraints.txt
@@ -30,11 +31,13 @@ pip install -r requirements.txt -c constraints.txt
 
 **Linux / macOS:**
 ```bash
-python3.12 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt -c constraints.txt
 ```
+
+> Substitute `3.12` (or any Python $\ge 3.11$) if `3.13` is unavailable; the pinned dependencies in `requirements.txt` + `constraints.txt` are what matter for reproducibility.
 
 ---
 
@@ -42,7 +45,7 @@ pip install -r requirements.txt -c constraints.txt
 
 > **Interpreter convention:** all commands below mean the project virtual-environment
 > interpreter, not whatever `python` happens to be on `PATH`.
-> - Windows: `.\\.venv\\Scripts\\python.exe`
+> - Windows: `.\.venv\Scripts\python.exe`
 > - Linux / macOS: `./.venv/bin/python`
 >
 > If `python -m pytest` reports `No module named pytest`, the venv was not used.
@@ -76,7 +79,7 @@ Inspect the canonical instance, certify feasibility, or run a live-parameter ove
 
 ## 3. One-Command Reproduction Pipeline
 
-`run_all.py` executes all 13 dependency-ordered stages (`partA_benchmark`, `partA_reflex`, `partB_heuristics`, `partB_inadmissible`, `partB_ids_memory`, `partB_six_algorithms`, `partC_pruning`, `partC_slip`, `partC_games`, `partD`, `ablation`, `failure`, `numbers`) and writes `results/MANIFEST.json`.
+`run_all.py` executes all 13 dependency-ordered stages (`partA_benchmark`, `partA_reflex`, `partB_heuristics`, `partB_inadmissible`, `partB_ids_memory`, `partB_six_algorithms`, `partC_pruning`, `partC_slip`, `partC_games`, `partD`, `ablation`, `failure`, `numbers`) and writes `results/MANIFEST.json` in full mode (or `results/quick/MANIFEST.json` under `--quick`).
 
 ```bash
 # Quick validation mode (~3.7 min): 3-5 scenarios, 4 games, isolated under results/quick/
@@ -93,6 +96,7 @@ Useful flags: `--only STAGE1,STAGE2`, `--fresh` (bypass cache), `--llm-mode {rep
 ### Quick vs. Full Outputs (D19)
 - **Quick mode (`--quick`)** outputs are strictly isolated under `results/quick/` (`results/quick/tables/`, `results/quick/figures/`, `results/quick/numbers.json`, `results/quick/MANIFEST.json`) and **never** overwrite official full-mode results or `report/generated_numbers.tex`.
 - **Full mode** outputs live in `results/tables/`, `results/figures/`, `results/numbers.json`, and `report/generated_numbers.tex`, and are the sole source for the final IEEE report.
+- `results/MANIFEST.json` is generated provenance (commit, timestamps, durations) and is **git-ignored**; a full run recreates it. Tracked release artifacts (`numbers.json`, `generated_numbers.tex`, tables, figures) are intentionally committed.
 
 ---
 
@@ -100,7 +104,10 @@ Useful flags: `--only STAGE1,STAGE2`, `--fresh` (bypass cache), `--llm-mode {rep
 
 Launch the stamped 3-tab Streamlit application:
 ```bash
-streamlit run delivery/ui/app.py
+# Windows
+.\.venv\Scripts\python.exe -m streamlit run delivery/ui/app.py
+# Linux / macOS
+./.venv/bin/python -m streamlit run delivery/ui/app.py
 ```
 
 - **Tab 1 — Planning & Execution:** Run `astar`, `ucs`, `greedy`, `bfs`, `dls`, or `ids` with `own`/`b2`/`b1`/`zero` heuristics, toggle twists, modify start/slip/depth, and animate `Step`/`Play`/`Reset`.
@@ -115,8 +122,13 @@ See [`docs/viva_live_changes.md`](docs/viva_live_changes.md) for measured live-c
 
 Regenerate the canonical instance directly from the unmodified instructor script `oel_instance.py` using the group's real CMS IDs:
 ```bash
-python oel_instance.py 513303 522356 514549
-python -m delivery.cli instance --cms 513303 522356 514549 --save
+# Windows
+.\.venv\Scripts\python.exe oel_instance.py 513303 522356 514549
+.\.venv\Scripts\python.exe -m delivery.cli instance --cms 513303 522356 514549 --save
+
+# Linux / macOS
+./.venv/bin/python oel_instance.py 513303 522356 514549
+./.venv/bin/python -m delivery.cli instance --cms 513303 522356 514549 --save
 ```
 
 **Brief vs. Script Discrepancy (D14):** The 4-page assignment brief states 4–6 delivery stops, whereas the unmodified `oel_instance.py` generates 3–6 stops (`1 + rng.integers(3, 7)` picks minus start). Our implementation supports the full 3–6 range without altering `oel_instance.py`; our generated canonical instance (`432382d9`) contains **5** delivery stops.
@@ -131,9 +143,9 @@ python -m delivery.cli instance --cms 513303 522356 514549 --save
 - `config/`: Stamp members (`members.json`, 3 OEL IDs), report roster (`group_members.json`, 4 members), tuned rival weights (`tuned_weights.json`), and LLM request suite.
 - `instances/`: Saved canonical instance JSON.
 - `tests/`: Unit, integration, contract, UI, and clean-clone reproducibility tests.
-- `docs/`: Technical specs (`transition_model.md`, `decisions.md`, `source_audit.md`, `viva_live_changes.md`, `failure_analysis.md`).
-- `results/`: Stamped official tables, figures, `numbers.json`, and `MANIFEST.json`.
-- `report/`: IEEE format report source, `stamp.tex`, and `generated_numbers.tex`.
+- `docs/`: Technical specs and decisions (`transition_model.md`, `decisions.md`, `project_decisions.md`, `project_source_audit.md`, `source_audit.md`, `csp_feasibility_analysis.md`, `viva_live_changes.md`, `failure_analysis.md`).
+- `results/`: Stamped official tables, figures, and `numbers.json`; `MANIFEST.json` is generated provenance (git-ignored).
+- `report/`: IEEE report source (`main.tex`), `stamp.tex` (`\stampline` + `\reportauthors`), `generated_numbers.tex`, and the Word build (`main.docx`).
 
 ---
 
