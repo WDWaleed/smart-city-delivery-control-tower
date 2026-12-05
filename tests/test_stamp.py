@@ -8,10 +8,13 @@ import pandas as pd
 import pytest
 
 from delivery.stamp import (
+    GROUP_MEMBERS,
     MEMBERS,
+    REPORT_AUTHORS,
     STAMP,
     banner,
     generate_report_stamp_tex,
+    load_group_members,
     load_members,
     save_figure,
     save_table,
@@ -21,16 +24,31 @@ import oel_instance
 
 def test_stamp_string_matches_oel_instance():
     members = load_members()
-    assert len(members) >= 3
+    assert len(members) == 3
     expected_stamp = oel_instance.stamp(members)
     assert STAMP == expected_stamp
-    # Ensure specific group members appear in stamp
+    # Ensure the 3 OEL members appear in the output stamp
     assert "Muhammad Waleed Ahmed" in STAMP
     assert "513303" in STAMP
     assert "Ahmad Raza" in STAMP
     assert "522356" in STAMP
     assert "Ali Hamza" in STAMP
     assert "514549" in STAMP
+    # The 4th group member is report-only, never part of the output stamp
+    assert "534666" not in STAMP
+    assert "Zain Ul Abdin" not in STAMP
+
+
+def test_group_roster_is_separate_from_stamp():
+    group = load_group_members()
+    assert len(group) == 4
+    assert len(GROUP_MEMBERS) == 4
+    names = [name for name, _ in group]
+    ids = [cms for _, cms in group]
+    assert "Zain Ul Abdin" in names
+    assert "534666" in ids
+    assert all(cms not in STAMP for _, cms in group[3:])
+    assert "Zain Ul Abdin (534666)" in REPORT_AUTHORS
 
 
 def test_banner_contains_stamp():
@@ -90,7 +108,11 @@ def test_generate_report_stamp_tex(tmp_path):
     with open(tex_path, "r", encoding="utf-8") as f:
         content = f.read()
     assert "\\newcommand{\\stampline}" in content
-    # TeX safe check
+    assert "\\newcommand{\\reportauthors}" in content
+    # Output stamp contains only the 3 OEL IDs
     assert "513303" in content
     assert "522356" in content
     assert "514549" in content
+    # Report author roster contains the 4th member
+    assert "Zain Ul Abdin" in content
+    assert "534666" in content

@@ -40,7 +40,7 @@ When invoked with `--project`, it saves `grid_<instance_id>.npy` and prints JSON
   - `risk_lambda`: float in `[0.5, 2.0]` rounded to 2 decimal places
   - `disruptions`: 3 events at distinct sorted slots in `[2, horizon_slots - 2]`, each with `type` sampled without replacement from `["road_closure", "vehicle_breakdown", "rush_parcel", "depot_outage", "rival_swarm"]` and integer `target` (road segment idx / vehicle idx / #parcels / outage slots / #rival moves).
 
-*Note on group size vs PDF text:* The PDF mentions "3 or 4 students (same group as the OEL)" in the header table and "CMS IDs of all three members" in Section 3.1. `config/members.json` will include all 4 group members for `stamp(MEMBERS)`, while `config/run.yaml` will explicitly freeze `instance_cms_ids` per PA1.
+*Note on group size vs PDF text:* The PDF mentions "3 or 4 students (same group as the OEL)" in the header table and "CMS IDs of all three members" in Section 3.1. The group has 4 members, but the output stamp uses only the 3 original OEL CMS IDs (`513303`, `522356`, `514549`). `config/members.json` is therefore restored to the existing 3-member OEL file and is the sole source of `STAMP`; `config/group_members.json` records all 4 members and feeds only the report author block. `config/run.yaml` freezes `instance_cms_ids` to the same 3 OEL IDs per PA1.
 
 ---
 

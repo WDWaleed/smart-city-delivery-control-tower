@@ -5,7 +5,8 @@ schedule:
   submission_target: "2026-12-18"
   viva_date: "2026-12-18"
 
-# PD2: 3 original OEL CMS IDs preserve city 432382d9 while config/members.json carries all 4 members for STAMP
+# PD2: the 3 original OEL CMS IDs preserve city 432382d9 and define STAMP (config/members.json);
+# config/group_members.json carries all 4 members for the report author block only.
 instance_cms_ids:
   - "513303"
   - "522356"

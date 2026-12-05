@@ -1,7 +1,8 @@
 """Stamp infrastructure for CS-370 AI OEL.
 
-Loads group members from config/members.json and provides stamping helpers
-for console logs, figures, tables, UI, and LaTeX reports.
+``config/members.json`` holds the 3 original OEL members and is the sole source of
+``STAMP`` (used on every output). ``config/group_members.json`` holds all 4 group
+members and is used only for the IEEE report author block (``\\reportauthors``).
 Every plot, table, console log, UI screen and report figure must carry the stamp.
 """
 
@@ -23,6 +24,7 @@ import oel_instance
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = PROJECT_ROOT / "config"
 MEMBERS_FILE = CONFIG_DIR / "members.json"
+GROUP_MEMBERS_FILE = CONFIG_DIR / "group_members.json"
 RESULTS_DIR = PROJECT_ROOT / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
 TABLES_DIR = RESULTS_DIR / "tables"
@@ -58,7 +60,7 @@ def get_figures_dir() -> Path:
 
 
 def load_members(path: Optional[Path] = None) -> List[Tuple[str, str]]:
-    """Loads group members from config/members.json as a list of (Name, CMS_ID)."""
+    """Loads the 3 stamp members from config/members.json as (Name, CMS_ID)."""
     target = path or MEMBERS_FILE
     if not target.exists():
         raise FileNotFoundError(f"Members configuration not found at {target}")
@@ -67,13 +69,34 @@ def load_members(path: Optional[Path] = None) -> List[Tuple[str, str]]:
     return [(m["name"], str(m["cms_id"])) for m in data]
 
 
-# Authoritative stamp string derived via oel_instance.stamp()
+def load_group_members(path: Optional[Path] = None) -> List[Tuple[str, str]]:
+    """Loads the complete 4-member group roster for the report author block.
+
+    This roster is intentionally separate from config/members.json: the stamp
+    uses only the 3 original OEL CMS IDs, while the report lists all 4 authors.
+    """
+    target = path or GROUP_MEMBERS_FILE
+    if not target.exists():
+        return load_members()
+    with open(target, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return [(m["name"], str(m["cms_id"])) for m in data]
+
+
+# Authoritative 3-member stamp derived via oel_instance.stamp().
 try:
     MEMBERS = load_members()
     STAMP = oel_instance.stamp(MEMBERS)
 except Exception:
     MEMBERS = []
     STAMP = "CS-370 AI OEL Stamp | Unconfigured"
+
+# Full 4-member group roster used only by the IEEE report author block.
+try:
+    GROUP_MEMBERS: List[Tuple[str, str]] = load_group_members()
+except Exception:
+    GROUP_MEMBERS = list(MEMBERS)
+REPORT_AUTHORS = ", ".join(f"{name} ({cms})" for name, cms in GROUP_MEMBERS)
 
 
 def banner(title: str = "CS-370 AI OEL Autonomous Delivery Agent") -> str:
@@ -126,12 +149,12 @@ def save_figure(
             STAMP,
             ha="center",
             va="bottom",
-            fontsize=7.5,
+            fontsize=8,
             color="#555555",
             family="sans-serif",
         )
-        # Ensure bottom margin accommodates footer without overlapping x-axis labels
-        fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.16))
+        # Ensure bottom margin accommodates footer
+        fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.08))
 
     png_path = target_dir / f"{name}.png"
     pdf_path = target_dir / f"{name}.pdf"
@@ -258,14 +281,23 @@ def stamp_text_file(path: Path, content: str, position: str = "both"):
 
 
 def generate_report_stamp_tex(output_path: Optional[Path] = None) -> Path:
-    """Generates report/stamp.tex defining \\stampline for the IEEE report."""
+    """Generates report/stamp.tex with the output stamp and report author roster.
+
+    ``\\stampline`` contains only the 3 original OEL CMS IDs and is used on every
+    output. ``\\reportauthors`` contains all 4 group members and is used only in
+    the IEEE report's author block.
+    """
     target = output_path or (REPORT_DIR / "stamp.tex")
     target.parent.mkdir(parents=True, exist_ok=True)
     # Escape special TeX characters if any
     safe_stamp = STAMP.replace("&", "\\&").replace("%", "\\%").replace("_", "\\_")
+    safe_authors = REPORT_AUTHORS.replace("&", "\\&").replace("%", "\\%").replace("_", "\\_")
     content = (
         f"% Auto-generated stamp definitions for CS-370 AI OEL\n"
+        f"% \\stampline: 3-member OEL stamp used on every output\n"
+        f"% \\reportauthors: 4-member group roster used only in the report author block\n"
         f"\\newcommand{{\\stampline}}{{{safe_stamp}}}\n"
+        f"\\newcommand{{\\reportauthors}}{{{safe_authors}}}\n"
     )
     with open(target, "w", encoding="utf-8") as f:
         f.write(content)
