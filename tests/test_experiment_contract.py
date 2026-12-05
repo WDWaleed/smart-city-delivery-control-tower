@@ -14,11 +14,21 @@ from pathlib import Path
 import pytest
 
 from delivery.experiments.numbers import PROJECT_ROOT, export_numbers
-from delivery.stamp import STAMP
+from delivery.stamp import STAMP, set_quick_mode
 
 
 def test_experiment_contract_and_numbers_export():
-    payload = export_numbers()
+    # Tests must be read-only with respect to tracked result/report artifacts.
+    set_quick_mode(False)
+    numbers_path = PROJECT_ROOT / "results" / "numbers.json"
+    tex_path = PROJECT_ROOT / "report" / "generated_numbers.tex"
+    numbers_before = numbers_path.read_bytes()
+    tex_before = tex_path.read_bytes()
+
+    payload = export_numbers(write=False)
+
+    assert numbers_path.read_bytes() == numbers_before
+    assert tex_path.read_bytes() == tex_before
 
     # 1. Completeness checks for full mode
     comp = payload["completeness"]
@@ -60,8 +70,12 @@ def test_experiment_contract_and_numbers_export():
         if tbl_name != "failure_analysis.md":
             assert ("CI" in txt) or ("Confidence Interval" in txt), f"Missing CI column in {tbl_name}"
 
-    # 5. generated_numbers.tex exists and has macros
-    tex_path = PROJECT_ROOT / "report" / "generated_numbers.tex"
+    # 5. Committed numbers.json and generated_numbers.tex are consistent
+    assert numbers_path.exists()
+    saved_numbers = json.loads(numbers_path.read_text(encoding="utf-8"))
+    assert saved_numbers["mode"] == "full"
+    assert saved_numbers["stamp"] == STAMP
+
     assert tex_path.exists()
     tex_txt = tex_path.read_text(encoding="utf-8")
     assert "\\newcommand{" in tex_txt

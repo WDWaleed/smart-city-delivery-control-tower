@@ -1,8 +1,6 @@
 """Tests for pure-Python loop reference and Stage 1 vectorization speedup benchmark (Milestone M1.2)."""
 
-from pathlib import Path
 import numpy as np
-import pytest
 
 from delivery.experiments.stages.stage1_world_benchmark import run_stage1
 from delivery.instance import get_canonical_instance
@@ -40,17 +38,17 @@ def test_exact_equality_loop_vs_vectorized():
     assert np.array_equal(loop_cost_arr, world.move_cost_table)
 
 
-def test_stage1_benchmark_execution_and_speedup():
-    """Tests Stage 1 execution, speedup (>1.0), and artifact generation."""
-    res = run_stage1(quick=True)
+def test_stage1_benchmark_execution_and_speedup(tmp_path):
+    """Tests Stage 1 execution, speedup (>1.0), and isolated artifact generation."""
+    res = run_stage1(quick=True, output_dir=tmp_path)
 
     assert res["status"] == "COMPLETED"
     assert res["max_speedup"] > 1.0  # Vectorized is strictly faster than pure Python
 
-    # Verify generated outputs exist
-    table_csv = Path("results/tables/stage1_world_speedup.csv")
-    fig_png = Path("results/figures/stage1_world_speedup.png")
-    fig_pdf = Path("results/figures/stage1_world_speedup.pdf")
+    # Verify generated outputs exist in the test directory, not in tracked results.
+    table_csv = tmp_path / "stage1_world_speedup.csv"
+    fig_png = tmp_path / "stage1_world_speedup.png"
+    fig_pdf = tmp_path / "stage1_world_speedup.pdf"
 
     assert table_csv.exists()
     assert fig_png.exists()

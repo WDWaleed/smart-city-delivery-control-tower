@@ -35,8 +35,13 @@ def _tex_safe_macro_name(key: str) -> str:
     return f"num{out}"
 
 
-def export_numbers() -> Dict[str, Any]:
-    """Aggregates verified experiment numbers into numbers.json (and generated_numbers.tex in full mode)."""
+def export_numbers(write: bool = True) -> Dict[str, Any]:
+    """Aggregates verified experiment numbers into numbers.json (and generated_numbers.tex in full mode).
+
+    Args:
+        write: When False, compute and return the payload without modifying any
+            tracked artifact. Used by tests so ``pytest`` leaves the worktree clean.
+    """
     quick = is_quick_mode()
     tables_dir = get_tables_dir()
     results_dir = get_results_dir()
@@ -137,6 +142,10 @@ def export_numbers() -> Dict[str, Any]:
         "quick": extracted if quick else {},
         "timing": {},
     }
+
+    if not write:
+        print("[NUMBERS EXPORT DRY-RUN] No files written.")
+        return payload
 
     results_dir.mkdir(parents=True, exist_ok=True)
     numbers_path = results_dir / "numbers.json"

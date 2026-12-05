@@ -135,10 +135,11 @@ def run_stage1(
 
     df = pd.DataFrame(records)
 
-    # Save stamped table under both stage1_world_speedup and partA_speedup names
+    # Save stamped table under both stage1_world_speedup and partA_speedup names.
+    # Tests pass output_dir=tmp_path so they never mutate tracked artifacts.
     caption = "Runtime Comparison and Speedup Factor: Pure-Python Loop vs NumPy Vectorized World Construction"
-    table_files = save_table(df, "stage1_world_speedup", caption=caption)
-    save_table(df, "partA_speedup", caption=caption)
+    table_files = save_table(df, "stage1_world_speedup", output_dir=output_dir, caption=caption)
+    save_table(df, "partA_speedup", output_dir=output_dir, caption=caption)
     print(f"Saved tables: {table_files['csv'].name} and partA_speedup.csv")
 
     # Generate and save stamped figure
@@ -192,8 +193,18 @@ def run_stage1(
     ax2.grid(True, linestyle="--", alpha=0.6)
     ax2.legend()
 
-    png_path, pdf_path = save_figure(fig, "stage1_world_speedup")
-    save_figure(fig, "partA_speedup")
+    png_path, pdf_path = save_figure(
+        fig,
+        "stage1_world_speedup",
+        output_dir=output_dir,
+        report_copy=output_dir is None,
+    )
+    save_figure(
+        fig,
+        "partA_speedup",
+        output_dir=output_dir,
+        report_copy=output_dir is None,
+    )
     plt.close(fig)
     print(f"Saved figures: {png_path.name} and partA_speedup.png")
 

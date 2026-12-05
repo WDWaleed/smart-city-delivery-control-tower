@@ -52,15 +52,18 @@ def test_failure_injection_skips_dependents_only():
 
 
 def test_quick_mode_isolation_does_not_overwrite_full_numbers():
-    """Quick mode writes to results/quick/ and leaves results/numbers.json untouched (D19)."""
+    """Quick mode writes to results/quick/ and leaves official artifacts untouched (D19/PD10)."""
     full_numbers_path = PROJECT_ROOT / "results" / "numbers.json"
-    before_bytes = full_numbers_path.read_bytes() if full_numbers_path.exists() else None
+    full_manifest_path = PROJECT_ROOT / "results" / "MANIFEST.json"
+    numbers_before = full_numbers_path.read_bytes() if full_numbers_path.exists() else None
+    manifest_before = full_manifest_path.read_bytes() if full_manifest_path.exists() else None
 
     manifest = run_pipeline(quick=True, only="partA_benchmark,numbers", fresh=True)
     assert manifest["run_mode"] == "quick"
     assert (PROJECT_ROOT / "results" / "quick" / "numbers.json").exists()
     assert (PROJECT_ROOT / "results" / "quick" / "MANIFEST.json").exists()
-    assert (PROJECT_ROOT / "results" / "MANIFEST.json").exists()
 
-    if before_bytes is not None:
-        assert full_numbers_path.read_bytes() == before_bytes
+    if numbers_before is not None:
+        assert full_numbers_path.read_bytes() == numbers_before
+    if manifest_before is not None:
+        assert full_manifest_path.read_bytes() == manifest_before

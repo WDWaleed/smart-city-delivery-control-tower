@@ -268,20 +268,21 @@ def run_pipeline(
         manifest["artifact_hashes"] = _collect_artifact_hashes(results_dir)
         manifest["has_failures"] = len(failed_or_skipped) > 0
 
-        # Always write results/MANIFEST.json (and results/quick/MANIFEST.json in quick mode)
-        official_manifest_path = PROJECT_ROOT / "results" / "MANIFEST.json"
-        official_manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(official_manifest_path, "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=2)
-
+        # PD10/D19: quick mode must never touch the official manifest.
         if quick:
             quick_manifest_path = results_dir / "MANIFEST.json"
             with open(quick_manifest_path, "w", encoding="utf-8") as f:
                 json.dump(manifest, f, indent=2)
+            manifest_path = quick_manifest_path
+        else:
+            manifest_path = PROJECT_ROOT / "results" / "MANIFEST.json"
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(manifest_path, "w", encoding="utf-8") as f:
+                json.dump(manifest, f, indent=2)
 
         print("-" * 78)
         print(f"Reproduction complete in {manifest['total_duration_seconds']}s.")
-        print(f"Manifest written to: {official_manifest_path.relative_to(PROJECT_ROOT)}")
+        print(f"Manifest written to: {manifest_path.relative_to(PROJECT_ROOT)}")
         return manifest
     finally:
         set_quick_mode(False)

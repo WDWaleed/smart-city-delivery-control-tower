@@ -22,7 +22,12 @@ results/logs/
 results/quick/
 results/llm_cache.jsonl
 
+# Generated provenance manifest (timestamp/commit/duration make it non-deterministic)
+results/MANIFEST.json
+
 # Report build artifacts
+report/main.pdf
+report/_main_expanded.tex
 report/*.aux
 report/*.log
 report/*.out
