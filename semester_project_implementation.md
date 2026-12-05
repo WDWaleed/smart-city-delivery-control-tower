@@ -280,7 +280,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
   - [ ] **🛑 ASK USER (PA0):** Confirm if this copied folder already has a fresh `git init` (or whether to re-init / strip OEL remote so OEL commits aren't pushed to the new repo), and confirm the Lab 15 deadline.
   - [ ] Install `pgmpy` (pinned version in `requirements.txt` and `pyproject.toml`, keeping `constraints.txt` NumPy pin intact).
   - [ ] Update `tests/test_no_forbidden_imports.py` to additionally forbid `constraint` (`python-constraint`), `ortools`, `scipy.optimize`, while permitting `pgmpy` **only** inside `delivery/risk/` (and disallowing `pgmpy.sampling` so rejection sampling is guaranteed from scratch!).
-  - [ ] Create `docs/project_decisions.md` seeded with `PD1–PD10` and initialize `CHANGELOG.md` (Keep a Changelog format).
+  - [ ] Create `docs/project_decisions.md` seeded with `PD1–PD11` and initialize `CHANGELOG.md` (Keep a Changelog format).
   - [ ] Clean `.venv`/cache if needed; ensure `.env` remains gitignored.
 - **Acceptance:** `python run_all.py --help` works; `tests/test_no_forbidden_imports.py` passes.
 - **COMMIT:** `chore(init): seed semester project workspace, pgmpy dependency, and source audit`
