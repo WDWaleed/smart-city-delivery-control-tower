@@ -16,6 +16,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added `docs/csp_feasibility_analysis.md` and `PD11` documenting the Option A wave/trip CSP model, replacing the infeasible one-parcel-per-slot interpretation.
 - `results/MANIFEST.json` is now generated provenance and git-ignored; full `run_all.py` runs regenerate it.
 
+## [1.1.0] - 2026-12-06 (P1 — OEL Core API & Task 1 Verification)
+
+### Added
+- `delivery/api.py` exposes the PD1 public contract: `plan(start, goals, instance=None, cost_map=None, twists=None, constraints=None) -> PlanResult` and `cost(a, b, instance=None, cost_map=None, twists=None) -> float`. `plan()` reuses `DeliveryProblem` + A* with the admissible B2 heuristic; `cost()` returns exact directed shortest-path travel costs from cached reverse-Dijkstra fields.
+- `GridWorld(..., cost_map=...)` accepts a validated per-cell traversal-cost override for the risk-aware `c * (1 + lambda * P(delay))` scaling (PD7) while preserving passability, `one_way_streets`, and `fragile_parcel` transition legality.
+- `tests/test_api.py` (9 tests) covers canonical parity with `DeliveryProblem` + `astar_search`, directed asymmetry, cost-map scaling/rerouting, fragile legality under a cost override, unreachable `inf`/`FAILED`, input validation, and context/reverse-field caching.
+- `tests/test_task1_verification.py` verifies the project city (`432382d9`, `chaser` depth 6, slip `0.23`), the certified baseline `C* = 268` / `L* = 65`, deterministic legal chaser moves, Minimax/Alpha-Beta parity, and the hybrid agent's optimal legal plan.
+
+### Verified
+- `pytest -q`: **177 passed, 1 deselected** (slow clean-clone test).
+- Task 1 outputs are stamped and complete: `partC_pruning` 210 positions, `partC_slip` 90 games (15 per slip level, 95% CIs), `partC_games` 50 tuned + 50 default games (95% CIs).
+- `delivery/api.py` plan on the project city: cost `268.0`, 65 actions; first pairwise `cost()` query ≈ 11 ms, subsequent lookups O(1) from the cached reverse field.
+
 ## [0.1.0] - 2026-12-04 (P0 — Bootstrap, Copy Clean-up & Project Instance)
 
 ### Added
