@@ -58,6 +58,7 @@ def test_experiment_contract_and_numbers_export():
         "partB_heuristics.md",
         "partB_six_algorithms.md",
         "partC_pruning.md",
+        "partC_slip.md",
         "partC_games.md",
         "partD_llm_summary.md",
         "ablation.md",
