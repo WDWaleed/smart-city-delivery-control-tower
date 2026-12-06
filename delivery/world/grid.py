@@ -37,12 +37,18 @@ ACTION_NAMES: List[str] = ["NORTH", "EAST", "SOUTH", "WEST"]
 
 
 class GridWorld:
-    """Represents the static 2D grid city with vectorised cost maps and precomputed lookup tables."""
+    """Represents the static 2D grid city with vectorised cost maps and precomputed lookup tables.
+
+    An optional ``cost_map`` override replaces the terrain-derived traversal costs
+    cell-by-cell (used by the risk-aware planner for
+    ``c * (1 + lambda * P(delay))``). Passability, terrain types, and the directed
+    twist rules are unchanged; only the cost of entering a passable cell changes.
+    """
 
     # Blocked / off-grid sentinel for int32 tables
     BLOCKED_SENTINEL = -1
 
-    def __init__(self, instance: Instance):
+    def __init__(self, instance: Instance, cost_map: Optional[np.ndarray] = None):
         self.instance = instance
         self.n = instance.n
         self.n2 = self.n * self.n
@@ -63,9 +69,18 @@ class GridWorld:
         ], dtype=np.int32)
 
         # Build vectorized cost map and precomputed neighbour / move-cost tables
-        self.cost_map = self._build_cost_map_vectorized()
-        self.entering_cost_map = self._build_entering_cost_int32()
-        self.neighbor_table, self.move_cost_table = self._build_vectorized_tables()
+        if cost_map is None:
+            self.cost_map = self._build_cost_map_vectorized()
+            self.entering_cost_map = self._build_entering_cost_int32()
+            self.neighbor_table, self.move_cost_table = self._build_vectorized_tables()
+        else:
+            self.cost_map = self._validate_cost_map(cost_map)
+            # Keep the terrain-derived int32 map for diagnostics; the float
+            # ``cost_map`` above is authoritative for all move costs.
+            self.entering_cost_map = self._build_entering_cost_int32()
+            self.neighbor_table, self.move_cost_table = self._build_vectorized_tables(
+                entering_costs=self.cost_map
+            )
 
     def _build_cost_map_vectorized(self) -> np.ndarray:
         """Constructs float64 cost map using vectorized NumPy indexing.
@@ -77,6 +92,30 @@ class GridWorld:
             cost_map[self.grid == terrain_type] = self.terrain_costs[name]
         return cost_map
 
+    def _validate_cost_map(self, cost_map: np.ndarray) -> np.ndarray:
+        """Validates a per-cell cost override and returns a defensive float64 copy.
+
+        Passable cells must have finite, strictly positive costs (D3/D15).
+        Blocked cells are forced to ``np.inf`` regardless of the supplied value.
+        """
+        arr = np.asarray(cost_map, dtype=np.float64)
+        if arr.shape != (self.n, self.n):
+            raise ValueError(
+                f"cost_map must have shape ({self.n}, {self.n}), got {arr.shape}"
+            )
+        arr = arr.copy()
+        blocked = self.grid < 0
+        arr[blocked] = np.inf
+        passable = ~blocked
+        invalid = passable & (~np.isfinite(arr) | (arr <= 0))
+        if np.any(invalid):
+            r, c = (int(v) for v in np.argwhere(invalid)[0])
+            raise ValueError(
+                "cost_map must be finite and strictly positive on passable cells "
+                f"(D3/D15); got {arr[r, c]!r} at ({r}, {c})"
+            )
+        return arr
+
     def _build_entering_cost_int32(self) -> np.ndarray:
         """Constructs int32 entering cost map with BLOCKED_SENTINEL (-1) for blocked cells."""
         entering_cost = np.full((self.n, self.n), self.BLOCKED_SENTINEL, dtype=np.int32)
@@ -84,11 +123,16 @@ class GridWorld:
             entering_cost[self.grid == terrain_type] = self.terrain_costs[name]
         return entering_cost
 
-    def _build_vectorized_tables(self) -> Tuple[np.ndarray, np.ndarray]:
+    def _build_vectorized_tables(
+        self,
+        entering_costs: Optional[np.ndarray] = None,
+    ) -> Tuple[np.ndarray, np.ndarray]:
         """Vectorised construction of flat neighbour table [n², 4] and move cost table [n², 4].
 
         Columns correspond to directions 0:N, 1:E, 2:S, 3:W.
         Entries are -1 if the transition leads off-grid or into a blocked cell.
+        ``entering_costs`` defaults to the terrain-derived int32 map; a float64
+        override produces a float64 move-cost table.
         """
         r_grid, c_grid = np.meshgrid(
             np.arange(self.n, dtype=np.int32),
@@ -96,8 +140,11 @@ class GridWorld:
             indexing="ij",
         )
 
+        costs = self.entering_cost_map if entering_costs is None else entering_costs
+        table_dtype = np.int32 if entering_costs is None else np.float64
+
         neighbor_table = np.full((self.n2, 4), self.BLOCKED_SENTINEL, dtype=np.int32)
-        move_cost_table = np.full((self.n2, 4), self.BLOCKED_SENTINEL, dtype=np.int32)
+        move_cost_table = np.full((self.n2, 4), self.BLOCKED_SENTINEL, dtype=table_dtype)
 
         for d_idx, (dr, dc) in enumerate(CARDINAL_MOVES):
             nr = r_grid + dr
@@ -115,9 +162,9 @@ class GridWorld:
             dest_flat = np.full((self.n, self.n), self.BLOCKED_SENTINEL, dtype=np.int32)
             dest_flat[valid_dest] = nr[valid_dest] * self.n + nc[valid_dest]
 
-            # Move cost is the terrain cost of destination cell
-            dest_cost = np.full((self.n, self.n), self.BLOCKED_SENTINEL, dtype=np.int32)
-            dest_cost[valid_dest] = self.entering_cost_map[nr[valid_dest], nc[valid_dest]]
+            # Move cost is the cost of entering the destination cell
+            dest_cost = np.full((self.n, self.n), self.BLOCKED_SENTINEL, dtype=table_dtype)
+            dest_cost[valid_dest] = costs[nr[valid_dest], nc[valid_dest]]
 
             neighbor_table[:, d_idx] = dest_flat.reshape(-1)
             move_cost_table[:, d_idx] = dest_cost.reshape(-1)

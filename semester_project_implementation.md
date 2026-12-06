@@ -567,7 +567,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P0.1 Fresh Git repo, pgmpy dependency & forbidden-import gate
 - [x] P0.2 Inputs collected (3-member OEL stamp, 4-member report roster, CMS ID policy, PA1/PA3)
 - [x] P0.3 ProjectExtension loader & updated `oel_instance.py` hash pinned
-- [ ] P1.1 Expose OEL `plan(start, goals)` and `cost(a, b)` API
+- [x] P1.1 Expose OEL `plan(start, goals)` and `cost(a, b)` API
 - [ ] P1.2 Verify Task 1 (Rival Agent) on project instance — **v1.1.0**
 - [ ] P2.1 CSP model, 6 constraints `(a)–(f)` & batch generators
 - [ ] P2.2 From-scratch Backtracking + MRV + Forward Checking
