@@ -18,6 +18,7 @@ from delivery.experiments.stages.stage_pruning import run_pruning_experiment
 from delivery.experiments.stages.stage_reflex import run_reflex_benchmark
 from delivery.experiments.stages.stage_six_algorithms import run_full_algorithms_benchmark
 from delivery.experiments.stages.stage_slip import run_slip_experiment
+from delivery.experiments.stages.stage_task2_csp import run_task2_csp_experiment
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,12 @@ STAGE_SPECS: Dict[str, StageSpec] = {
         dependencies=[],
         description="Part C: Final games vs Chaser (Default vs Tuned weights)",
     ),
+    "task2_csp": StageSpec(
+        name="task2_csp",
+        runner=lambda quick=False, **_: run_task2_csp_experiment(quick=quick),
+        dependencies=[],
+        description="Task 2: Fleet-scheduling CSP benchmark (Backtracking+MRV+FC vs Min-Conflicts)",
+    ),
     "partD": StageSpec(
         name="partD",
         runner=lambda quick=False, llm_mode="replay", **_: run_partD_evaluation(
@@ -132,6 +139,7 @@ STAGE_ALIASES: Dict[str, str] = {
     "stage6_llm_benchmark": "partD",
     "stage7_ablation": "ablation",
     "stage8_consolidation": "numbers",
+    "stage_task2_csp": "task2_csp",
 }
 
 __all__ = [
