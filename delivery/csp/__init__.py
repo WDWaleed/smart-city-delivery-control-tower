@@ -1,14 +1,14 @@
 """Fleet-scheduling CSP package (Task 2).
 
-P2.1 implements the Option A wave/trip model from
+The package implements the Option A wave/trip model from
 ``docs/csp_feasibility_analysis.md``:
 
 - ``model.py``: parcels, trips, six constraints, schedule validation, and the
-  incremental state used by the solvers;
+  incremental state used by both solvers;
 - ``generator.py``: deterministic daily/stress batch generation with a
-  feasibility certificate.
-
-P2.2 adds the from-scratch backtracking solver with MRV and forward checking.
+  feasibility certificate;
+- ``backtracking.py``: from-scratch backtracking with MRV + forward checking;
+- ``min_conflicts.py``: from-scratch min-conflicts local search.
 """
 
 from delivery.csp.backtracking import solve_backtracking
@@ -18,6 +18,7 @@ from delivery.csp.generator import (
     GeneratedBatch,
     generate_batch,
 )
+from delivery.csp.min_conflicts import solve_min_conflicts
 from delivery.csp.model import (
     CSPProblem,
     CSPSolution,
@@ -45,4 +46,5 @@ __all__ = [
     "fragile_safe_cells",
     "generate_batch",
     "solve_backtracking",
+    "solve_min_conflicts",
 ]
