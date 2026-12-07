@@ -7,8 +7,11 @@ P2.1 implements the Option A wave/trip model from
   incremental state used by the solvers;
 - ``generator.py``: deterministic daily/stress batch generation with a
   feasibility certificate.
+
+P2.2 adds the from-scratch backtracking solver with MRV and forward checking.
 """
 
+from delivery.csp.backtracking import solve_backtracking
 from delivery.csp.generator import (
     FEASIBILITY_FAILED,
     FEASIBLE,
@@ -41,4 +44,5 @@ __all__ = [
     "calibrate_travel_budget",
     "fragile_safe_cells",
     "generate_batch",
+    "solve_backtracking",
 ]

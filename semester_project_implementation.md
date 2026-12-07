@@ -570,7 +570,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P1.1 Expose OEL `plan(start, goals)` and `cost(a, b)` API
 - [x] P1.2 Verify Task 1 (Rival Agent) on project instance — **v1.1.0**
 - [x] P2.1 CSP model, 6 constraints `(a)–(f)` & batch generators
-- [ ] P2.2 From-scratch Backtracking + MRV + Forward Checking
+- [x] P2.2 From-scratch Backtracking + MRV + Forward Checking
 - [ ] P2.3 From-scratch Min-Conflicts local search
 - [ ] P2.4 Task 2 CSP experiment stage — **v1.2.0**
 - [ ] P3.1 Risk simulator & $\ge 2,000$-episode CPT estimation
