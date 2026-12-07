@@ -16,6 +16,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added `docs/csp_feasibility_analysis.md` and `PD11` documenting the Option A wave/trip CSP model, replacing the infeasible one-parcel-per-slot interpretation.
 - `results/MANIFEST.json` is now generated provenance and git-ignored; full `run_all.py` runs regenerate it.
 
+## [1.2.0] - 2026-12-07 (P2 — Task 2 CSP Fleet Scheduling)
+
+### Added
+- `delivery/csp/model.py`: `Parcel`, `Trip(vehicle, slot, trip_index)`, `CSPProblem`, all six constraints `(a)-(f)`, `validate_schedule()`, exact open-path trip routing over directed OEL `cost(a, b)`, fragile-safe routing, and the incremental `ScheduleState` shared by both solvers. Travel budget is calibrated per vehicle-wave from the depot's directed strongly-connected component (`B = 460` on `432382d9`).
+- `delivery/csp/generator.py`: deterministic daily (`60`) and stress (`134`) batches with clustered destinations, balanced `standard`/`cold_chain`/`hazmat` classes, window spread, a greedy feasibility certificate, bounded deterministic resampling, and an honest `FEASIBILITY_FAILED` status. The parcel count is never silently reduced.
+- `delivery/csp/backtracking.py`: from-scratch backtracking with MRV variable ordering, deterministic value ordering, forward checking, domain restoration, and `assignments_tried`, `backtracks`, `constraint_checks`, `runtime_s`, `status`, trips, and waves metrics.
+- `delivery/csp/min_conflicts.py`: from-scratch min-conflicts local search with an explicit `np.random.Generator`, capacity/travel-budget/charging conflict function, random-walk and sideways moves, `max_steps`/`max_restarts`/`stall_limit` budgets, and `conflicts_initial`/`conflicts_final` tracking.
+- `delivery/experiments/stages/stage_task2_csp.py`: `task2_csp` benchmark over 10 daily + 10 stress instances (quick mode 2 + 2), stamped `task2_csp_comparison`/`task2_csp_raw` tables and `task2_csp_scaling.png`, registered in `STAGE_SPECS`.
+- `docs/csp_constraints.md` and a finalized `docs/csp_feasibility_analysis.md` documenting the 60/4/8 infeasibility proof, the 134 > 128 stress proof, the charging interpretation, the wave/trip solution, calibration, and crossover analysis.
+- `tests/test_csp_model.py`, `tests/test_csp_backtracking.py`, `tests/test_csp_min_conflicts.py`, and `tests/test_task2_csp_experiment.py` (27 tests): per-constraint accept/reject, an independent brute-force oracle on 4/6 parcels, MRV/FC vs chronological search, 100/134/150-parcel min-conflicts instances, determinism, no parcel-count reduction, and stamped quick-mode outputs.
+
+### Verified
+- `pytest -q`: **204 passed, 1 deselected**.
+- `python run_all.py --only task2_csp --quick`: **COMPLETED**, writes stamped `results/quick/tables/task2_csp_comparison.*` and `results/quick/figures/task2_csp_scaling.png`.
+- Canonical daily batch (`seed=2026`): `FEASIBLE`, 16 trips, 16 waves, largest wave cost 273, 0 charging events; Backtracking+MRV+FC solved with 60 assignments and 0 backtracks; Min-Conflicts solved with 15 moves.
+- Canonical stress batch (`seed=2027`): `FEASIBLE`, 35 trips over 30 vehicle-waves, largest wave cost 412, 5 charging events; Backtracking+MRV+FC solved with 134 assignments and 0 backtracks; Min-Conflicts solved with 179 moves.
+- All reported schedules pass `validate_schedule()` with zero violations.
+
 ## [1.1.0] - 2026-12-06 (P1 — OEL Core API & Task 1 Verification)
 
 ### Added
