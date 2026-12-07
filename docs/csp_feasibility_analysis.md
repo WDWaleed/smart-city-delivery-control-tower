@@ -1,7 +1,7 @@
 # CSP Feasibility Analysis: Why the Naive Fleet-Scheduling Model Cannot Work
 
-**Status:** Design decision for P2.1 (Task 2 — Fleet Scheduling)  
-**Date:** 2026-12-05  
+**Status:** Implemented (P2.1–P2.4)  
+**Date:** 2026-12-07  
 **Decision record:** `PD4`, `PD5`, `PD11` in [`project_decisions.md`](project_decisions.md)  
 **Related:** [`project_source_audit.md`](project_source_audit.md), [`project_decisions.md`](project_decisions.md)
 
@@ -133,9 +133,9 @@ Option A is the only one that is both faithful to OEL `cost(a, b)` and feasible 
 ### 6.1 Definitions
 
 - **Wave:** one discrete slot $t \in \{0,\dots,\text{horizon\_slots}-1\}$. A wave is a planning bucket, not a single grid move.
-- **Trip:** one vehicle route starting and ending at the depot (or at its first/last stop), carrying at most `vehicle_capacity` parcels. A trip is identified by `(vehicle, slot, trip_index)`.
+- **Trip:** one open vehicle route from the depot through its assigned stops, carrying at most `vehicle_capacity` parcels. A trip is identified by `(vehicle, slot, trip_index)`. The return leg to the depot is not charged in the same wave; it is treated as boundary travel charged to the next wave (Section 12 records this as a limitation).
 - **Assignment:** each parcel $i$ maps to exactly one trip. The trip's wave must lie in $[e_i, l_i]$.
-- **Travel budget:** each wave has a budget $B$ in OEL cost units. The sum of `cost(a, b)` along every trip in that wave, plus the boundary travel from the previous wave, must not exceed $B$.
+- **Travel budget:** each vehicle-wave has a budget $B$ in OEL cost units. The sum of the open-path costs of all trips in that vehicle-wave must not exceed $B$; boundary/return travel is charged to the next wave.
 - **Charging event:** a vehicle may need to charge after a trip. At most `charging_bays` vehicles may charge simultaneously. Charging does not consume a delivery position and does not cap departures.
 
 ### 6.2 Constraints `(a)`–`(f)`
@@ -145,8 +145,8 @@ Option A is the only one that is both faithful to OEL `cost(a, b)` and feasible 
 | **(a) Time window** | `trip.slot ∈ [parcel.window_start, parcel.window_end]` |
 | **(b) Special capability** | `parcel.class ∈ vehicle_capabilities[trip.vehicle]` |
 | **(c) Capacity** | `len(trip.parcels) ≤ vehicle_capacity`; a vehicle may have multiple trips in a wave only if their combined route cost fits the wave budget |
-| **(d) Travel time** | The ordered route of each trip satisfies `sum cost(consecutive stops) ≤ B`; boundary travel between waves is charged to the next wave's budget. `ceil(cost/B)` is a diagnostic for edges that exceed a whole wave, not a per-edge slot charge |
-| **(e) Charging bays** | At most `charging_bays` vehicles are in a charging state at any wave. This does not limit how many vehicles may depart or be in transit |
+| **(d) Travel time** | Every trip has a finite directed route and the sum of all trip costs in a vehicle-wave satisfies `sum cost(open paths) ≤ B`; boundary/return travel between waves is charged to the next wave's budget. `ceil(cost/B)` is a diagnostic for edges that exceed a whole wave, not a per-edge slot charge |
+| **(e) Charging bays** | A vehicle-wave with two trips requires a mid-wave recharge. At most `charging_bays` vehicle-waves may have two trips in the same slot. Single-trip vehicles recharge after the wave. This does not limit how many vehicles may depart or be in transit |
 | **(f) Twist rule** | All travel checks use directed `cost(a, b)` under `one_way_streets`; `fragile` parcels cannot use mud/ford-only corridors and are flagged infeasible if no legal path exists |
 
 ### 6.3 Generator contract
@@ -157,7 +157,7 @@ Option A is the only one that is both faithful to OEL `cost(a, b)` and feasible 
 2. Destinations drawn from passable city cells, with corridor/cluster bias so trips can satisfy the travel budget.
 3. Class mix balanced against per-class vehicle capacity (cold-chain ≤ 2 vehicles, hazmat ≤ 3).
 4. Windows of width `time_window_width_slots` placed to spread load across waves.
-5. A validator checks all six constraints and the per-class capacity bounds.
+5. A validator checks all six constraints and completeness; the class mix is balanced against per-class vehicle capacity in step 3.
 6. If validation fails, resample deterministically up to a bounded number of attempts and log the attempt count. **Never silently reduce `parcels_per_day` or `stress_test_parcels`.**
 7. If no feasible batch is found after the bound, return an honest `FEASIBILITY_FAILED` status with the reason; the experiment reports it rather than fabricating a schedule.
 
@@ -177,8 +177,8 @@ trips are required. There are 32 vehicle-wave slots, so a few waves must carry t
 
 ### 7.1 Daily instance
 
-- 60 parcels at capacity 4 require `ceil(60/4) = 15` trips.
-- There are `4 vehicles × 8 waves = 32` vehicle-wave slots, so 15 trips use less than half of the available trip slots.
+- 60 parcels at capacity 4 require `ceil(60/4) = 15` trips. The implemented generator produces 16 trips on seed `2026`, with 16 vehicle-waves and a largest wave cost of `273 < B = 460`.
+- There are `4 vehicles × 8 waves = 32` vehicle-wave slots, so 16 trips use half of the available trip slots.
 - Average load is `60 / (4 × 8) = 1.875` parcels per vehicle-wave, i.e. about 47% of capacity 4.
 - A trip of 4 parcels has 3 inter-parcel edges plus depot edges; a wave budget large enough for a short clustered route fits comfortably.
 - Cold-chain: about 20 parcels over 2 capable vehicles = 10 per vehicle over 8 waves = 1.25 parcels per vehicle-wave, well below capacity.
@@ -188,14 +188,14 @@ The daily instance is feasible with margin for windows, slips, and the three dis
 
 ### 7.2 Stress instance
 
-- 134 parcels require 34 trips.
-- 32 vehicle-wave slots are available; allowing two trips in a few waves (subject to the combined budget) covers 34 trips.
+- 134 parcels require 34 trips. The implemented generator produces 35 trips on seed `2027`, using 30 vehicle-waves: 25 single-trip waves plus 5 two-trip waves, with a largest wave cost of `412 < B = 460`.
+- 32 vehicle-wave slots are available; allowing two trips in a few waves (subject to the combined budget) covers 35 trips.
 - Per-class counts must be balanced so cold-chain (2 vehicles) and hazmat (3 vehicles) do not exceed their own capacity.
 - If two-trip waves are disallowed, the model reports the instance as over-constrained instead of claiming success.
 
 ### 7.3 Charging bays
 
-With the charging-only interpretation, 2 bays constrain simultaneous charging, not the number of vehicles on the road. The 3 disruptions (`road_closure`, `rush_parcel`, `vehicle_breakdown` in the current instance) can be absorbed because the daily load is below 50% of capacity. If the instructor insists on the departure-limiting reading, the project must document the reduced capacity and report lower solved rates honestly.
+The implemented reading is the charging-only interpretation with a precise multi-trip rule: a vehicle-wave with two trips requires a mid-wave recharge, and at most `charging_bays` vehicle-waves may have two trips in the same slot. Single-trip vehicles recharge after the wave. The daily certificate uses 0 charging events; the stress certificate uses 5 across the horizon, never more than 2 in one slot. The 3 disruptions (`road_closure`, `rush_parcel`, `vehicle_breakdown` in the current instance) can be absorbed because the daily load is below 50% of capacity. If the instructor insists on the departure-limiting reading, the project must document the reduced capacity and report lower solved rates honestly.
 
 ---
 
@@ -245,3 +245,93 @@ Adopt **Option A** (wave/trip model) with:
 - feasibility-certified generation and honest stress reporting (`PD11`).
 
 This is the model that makes Tasks 2 and 4 executable on the generated instances without falsifying results.
+
+---
+
+## 12. Implementation resolution and verification (P2)
+
+The design above is now implemented in `delivery/csp/` and documented in
+[`csp_constraints.md`](csp_constraints.md). This section records the values and
+choices that were left open in the design phase.
+
+### 12.1 Travel budget calibration
+
+`CSPProblem` calibrates the per-vehicle-wave budget from the city graph:
+
+1. build the directed graph with the active twists;
+2. restrict candidate destinations to the strongly connected component of the
+   depot (forward and reverse reachability);
+3. sample a deterministic 48-cell pool from that component;
+4. build 200 deterministic 8-stop nearest-neighbour tours from the depot;
+5. set `B = ceil(p95(tour costs) / 10) * 10`, then raise it to the rounded-up
+   maximum finite single-parcel cost.
+
+On `432382d9` this gives **`B = 460`**. The calibration is cached per instance
+and is independent of the generated batch, so it is not a hidden constant tuned
+to one seed. The largest certified wave costs are `273` (daily) and `412`
+(stress), leaving 10% headroom on the stress batch. A sensitivity check with a
+tighter budget would be reported honestly as lower feasibility, not hidden by
+resampling.
+
+### 12.2 Certified batches
+
+Using the canonical project instance and explicit seeds:
+
+| Batch | Seed | Status | Attempts | Parcels | Trips | Waves | Max wave cost | Charging events |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Daily | 2026 | `FEASIBLE` | 1 | 60 | 16 | 16 | 273 | 0 |
+| Stress | 2027 | `FEASIBLE` | 1 | 134 | 35 | 30 | 412 | 5 |
+
+Both certificates pass `validate_schedule()` with zero violations. The stress
+batch uses 35 trips over 30 vehicle-waves, so 5 vehicle-waves have two trips and
+require the mid-wave recharge described in Section 3.1. The generator never
+reduced the requested parcel count; its `GeneratedBatch` records the requested
+and generated counts, attempts, status, and reference feasibility.
+
+### 12.3 Solver results
+
+| Batch | Solver | Status | Assignments / moves | Backtracks | Checks / evals | Runtime |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Daily `n=60` | Backtracking + MRV + FC | `SOLVED` | 60 | 0 | 60 | 0.012 s |
+| Daily `n=60` | Min-Conflicts | `SOLVED` | 15 | 0 | 164 | 0.015 s |
+| Stress `n=134` | Backtracking + MRV + FC | `SOLVED` | 134 | 0 | 134 | 0.018 s |
+| Stress `n=134` | Min-Conflicts | `SOLVED` | 179 | 0 | 2240 | 0.197 s |
+
+The exact solver assigns each parcel once on these certificates because the
+clustered windows and greedy reference order leave a consistent value order.
+Min-Conflicts repairs the conflicts created by its spread-out greedy
+initialisation; its move count grows with the number of conflicts. The
+crossover is therefore not reached at 134 parcels on this instance; the
+experiment records both solvers so a crossover would be visible if the
+generator or budget changes. `csp_constraints.md` Section 6.1 documents the
+conditions under which Min-Conflicts is the scalable choice.
+
+### 12.4 Verification
+
+- `tests/test_csp_model.py`: per-constraint accept/reject tests, exact
+  `cost(a, b)` integration, daily certificate, determinism, generator failure
+  without shrinking the batch.
+- `tests/test_csp_backtracking.py`: independent brute-force oracle on 4- and
+  6-parcel fixtures, unsolvable-fixture parity, MRV/FC vs chronological
+  assignments, daily schedule validation, timeout status.
+- `tests/test_csp_min_conflicts.py`: 100/134/150-parcel stress instances,
+  fixed-seed determinism, conflict reporting when the budget is exhausted,
+  zero violations when solved.
+- `python run_all.py --only task2_csp --quick` writes the stamped
+  `task2_csp_comparison` table and `task2_csp_scaling.png` under
+  `results/quick/`.
+
+### 12.5 Remaining limitations
+
+- The trip route is an open path; the return leg is treated as boundary travel
+  charged to the next wave. This is a documented lower-bound convention, not a
+  claim that return travel is free.
+- The wave abstraction is a planning bucket, not a single grid move. It is the
+  only reading that makes the 60- and 134-parcel instances feasible under the
+  project's fleet and horizon.
+- Charging is counted only for two-trip vehicle-waves; single-trip vehicles
+  charge after the wave. The departure-limiting reading would reduce capacity
+  and must be reported if the instructor requires it.
+- `fragile` is not present in the canonical project class mix; the fragile rule
+  is exercised by dedicated tests and is applied whenever a fragile parcel is
+  supplied.
