@@ -16,6 +16,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added `docs/csp_feasibility_analysis.md` and `PD11` documenting the Option A wave/trip CSP model, replacing the infeasible one-parcel-per-slot interpretation.
 - `results/MANIFEST.json` is now generated provenance and git-ignored; full `run_all.py` runs regenerate it.
 
+## [1.3.0] - 2026-12-08 (P3 — Task 3 Delivery Risk)
+
+### Added
+- `delivery/risk/simulator.py`: six-node stochastic delivery-risk episode simulator over `weather` (`Clear`/`Rain`/`Storm`), `rush_hour` (`OffPeak`/`Peak`), the two dynamic `ProjectExtension.bn_extra_causes`, `congestion` (`Low`/`High`), and `delay` (`OnTime`/`Delayed`). The canonical causes are `public_event` (→ congestion) and `driver_fatigue` (→ delay); known causes get semantic states and unknown causes fall back to `Absent`/`Present`. One explicit `np.random.Generator` drives 6,000 episodes by default (≥ 2,000 required), and every CPT is estimated by empirical counting with documented Laplace smoothing `α = 1` applied only to rows containing unobserved cells.
+- `delivery/risk/bn.py`: `pgmpy` `DiscreteBayesianNetwork` built entirely from the counted CPTs, explicit `state_names`, `model.check_model()` validation, and three exact `VariableElimination` queries: predictive `P(delay=Delayed | weather=Rain, rush_hour=Peak)`, diagnostic `P(congestion=High | delay=Delayed)`, and the explaining-away comparison `P(congestion=High | delay=Delayed)` vs `P(congestion=High | delay=Delayed, driver_fatigue=Tired)`. The DAG figure is drawn with Matplotlib primitives (no `networkx`) and stamped as `task3_bn_graph.png`.
+- `delivery/risk/sampling.py`: from-scratch topological rejection sampling using the counted CPTs and one explicit `np.random.Generator`; no `pgmpy.sampling`. Results report `accepted_count`, `acceptance_rate`, `estimate`, `abs_error_vs_exact`, and `runtime_s`, and return an honest `ZERO_ACCEPTED` status with `NaN` probabilities when no sample matches the evidence.
+- `delivery/risk/cost_overlay.py`: risk-aware road costs via `c_risk = c * (1 + λ * P(delay=Delayed | evidence))` with `λ = project_extension["risk_lambda"] = 1.43`; non-road terrain keeps its base cost, blocked cells stay impassable, and all passable costs are finite and strictly positive. `demonstrate_route_change()` passes the map through `delivery.api.plan(start, goals, cost_map=risk_costs)` and reports new/removed route cells.
+- `delivery/experiments/stages/stage_task3_risk.py`: `task3_risk` stage registered in `STAGE_SPECS`, producing stamped `task3_cpt_summary`, `task3_cpt_details`, `task3_query_comparison`, `task3_explaining_away`, and `task3_route_change` tables plus `task3_bn_graph.png`, `task3_sampling_vs_exact.png`, and `task3_risk_route_change.png`.
+- `docs/bn_design.md`: DAG justification, simulator/CPT policy, exact-query results, explaining-away argument, rejection-sampling design, risk-overlay semantics, limitations, and the P3 file/test map.
+- `tests/test_risk_simulator.py` (10 tests), `tests/test_risk_bn.py` (9 tests), `tests/test_risk_sampling.py` (6 tests), and `tests/test_task3_risk_experiment.py` (1 test): determinism, ≥ 2,000 episodes, CPT row sums, dynamic cause mapping, `check_model()`, CPD parity, query validity, strict explaining away, 1k-vs-100k convergence, `ZERO_ACCEPTED`, stamped quick-mode tables/figures, and a concrete route change.
+
+### Verified
+- `pytest -q`: **230 passed, 1 deselected**.
+- `python run_all.py --only task3_risk --quick`: **COMPLETED** with 3,000 episodes, six nodes, stamped quick-mode outputs under `results/quick/`.
+- Canonical 6,000-episode dataset (`seed=2028`): predictive `P(delay=Delayed | Rain, Peak) = 0.4810`, diagnostic `P(congestion=High | Delayed) = 0.7560`, and explaining-away `0.7560 → 0.6912` (strict decrease, Δ = `0.0648`).
+- Rejection sampling at `N = 100,000` is within `0.01` absolute error of exact inference on all three canonical queries and tighter than `N = 1,000`; the stamped convergence figure plots the expected `O(1/√N)` trend.
+- Risk-aware route change on `432382d9`: baseline cost `268` / length `65` becomes risk-aware cost `289.07` / length `63`, with 8 new and 13 removed cells; the baseline route costs `293.83` under the risk map, so the replanned route is cheaper under the risk-adjusted objective.
+- Quick-mode high-risk corridor: 5 road cells in rows `15–18`, columns `11–13`; background `P(delay) = 0.185`, corridor `P(delay) = 0.882`; all costs remain finite and strictly positive.
+
 ## [1.2.0] - 2026-12-07 (P2 — Task 2 CSP Fleet Scheduling)
 
 ### Added
