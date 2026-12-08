@@ -19,6 +19,7 @@ from delivery.experiments.stages.stage_reflex import run_reflex_benchmark
 from delivery.experiments.stages.stage_six_algorithms import run_full_algorithms_benchmark
 from delivery.experiments.stages.stage_slip import run_slip_experiment
 from delivery.experiments.stages.stage_task2_csp import run_task2_csp_experiment
+from delivery.experiments.stages.stage_task3_risk import run_task3_risk_experiment
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,12 @@ STAGE_SPECS: Dict[str, StageSpec] = {
         dependencies=[],
         description="Task 2: Fleet-scheduling CSP benchmark (Backtracking+MRV+FC vs Min-Conflicts)",
     ),
+    "task3_risk": StageSpec(
+        name="task3_risk",
+        runner=lambda quick=False, **_: run_task3_risk_experiment(quick=quick),
+        dependencies=[],
+        description="Task 3: Delivery-risk Bayesian network and risk-aware routing benchmark",
+    ),
     "partD": StageSpec(
         name="partD",
         runner=lambda quick=False, llm_mode="replay", **_: run_partD_evaluation(
@@ -140,6 +147,7 @@ STAGE_ALIASES: Dict[str, str] = {
     "stage7_ablation": "ablation",
     "stage8_consolidation": "numbers",
     "stage_task2_csp": "task2_csp",
+    "stage_task3_risk": "task3_risk",
 }
 
 __all__ = [

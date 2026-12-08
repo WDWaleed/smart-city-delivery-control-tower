@@ -576,7 +576,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P3.1 Risk simulator & $\ge 2,000$-episode CPT estimation
 - [x] P3.2 `pgmpy` Bayesian Network & exact inference (incl. explaining away)
 - [x] P3.3 From-scratch Rejection Sampling (1k vs 100k)
-- [ ] P3.4 Risk-aware planning & Task 3 experiment stage — **v1.3.0**
+- [x] P3.4 Risk-aware planning & Task 3 experiment stage — **v1.3.0**
 - [ ] P4.1 Integrated daily simulation loop & disruption rescheduler
 - [ ] P4.2 4-tool LLM dispatcher & 10-request benchmark (PA4)
 - [ ] P4.3 Integrated `C0`/`C1`/`C2` comparison — **v1.4.0**
