@@ -2,8 +2,8 @@
 
 P3.1 provides the stochastic episode simulator and the empirical CPT counter in
 ``simulator.py``.  P3.2 adds the pgmpy network and exact inference in ``bn.py``.
-Later milestones add from-scratch rejection sampling and the risk-aware cost
-overlay.
+P3.3 adds from-scratch rejection sampling in ``sampling.py``.  P3.4 adds the
+risk-aware cost overlay.
 """
 
 from delivery.risk.bn import (
@@ -18,6 +18,16 @@ from delivery.risk.bn import (
     explaining_away_specs,
     render_bn_graph,
     run_exact_queries,
+)
+from delivery.risk.sampling import (
+    STATUS_OK,
+    STATUS_ZERO_ACCEPTED,
+    RejectionResult,
+    compare_rejection_to_exact,
+    rejection_convergence,
+    rejection_sampling,
+    rejection_sampling_for_query,
+    sample_prior,
 )
 from delivery.risk.simulator import (
     CAUSE_STATE_LIBRARY,
@@ -49,7 +59,10 @@ __all__ = [
     "ExplainingAwayResult",
     "QuerySpec",
     "RUSH_HOUR_STATES",
+    "RejectionResult",
     "RiskDataset",
+    "STATUS_OK",
+    "STATUS_ZERO_ACCEPTED",
     "VariableSpec",
     "WEATHER_STATES",
     "all_query_specs",
@@ -57,6 +70,7 @@ __all__ = [
     "build_variable_specs",
     "canonical_query_specs",
     "cause_states",
+    "compare_rejection_to_exact",
     "congestion_probability",
     "cpt_records",
     "cpt_summary_records",
@@ -66,8 +80,12 @@ __all__ = [
     "explaining_away_analysis",
     "explaining_away_specs",
     "normalise_cause_name",
+    "rejection_convergence",
+    "rejection_sampling",
+    "rejection_sampling_for_query",
     "render_bn_graph",
     "run_exact_queries",
+    "sample_prior",
     "simulate_episodes",
     "simulate_project_episodes",
 ]
