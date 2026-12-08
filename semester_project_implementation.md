@@ -574,7 +574,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P2.3 From-scratch Min-Conflicts local search
 - [x] P2.4 Task 2 CSP experiment stage — **v1.2.0**
 - [x] P3.1 Risk simulator & $\ge 2,000$-episode CPT estimation
-- [ ] P3.2 `pgmpy` Bayesian Network & exact inference (incl. explaining away)
+- [x] P3.2 `pgmpy` Bayesian Network & exact inference (incl. explaining away)
 - [ ] P3.3 From-scratch Rejection Sampling (1k vs 100k)
 - [ ] P3.4 Risk-aware planning & Task 3 experiment stage — **v1.3.0**
 - [ ] P4.1 Integrated daily simulation loop & disruption rescheduler
