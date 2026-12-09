@@ -426,6 +426,8 @@ class CSPProblem:
         travel_budget: Optional[float] = None,
         cost_fn: Optional[CostFn] = None,
         max_trips_per_vehicle_slot: int = 2,
+        forbidden_slots: Optional[Sequence[int]] = None,
+        unavailable_vehicles: Optional[Sequence[int]] = None,
     ) -> None:
         self.instance = instance
         self.project = project
@@ -445,6 +447,12 @@ class CSPProblem:
         self.charging_bays = int(project.charging_bays)
         self.special_parcel_classes = list(project.special_parcel_classes)
         self.max_trips_per_vehicle_slot = int(max_trips_per_vehicle_slot)
+        self.forbidden_slots = frozenset(
+            int(slot) for slot in (forbidden_slots or ())
+        )
+        self.unavailable_vehicles = frozenset(
+            int(vehicle) for vehicle in (unavailable_vehicles or ())
+        )
 
         if self.fleet_size < 1:
             raise ValueError("fleet_size must be at least 1")
@@ -461,6 +469,16 @@ class CSPProblem:
             raise ValueError("charging_bays must be non-negative")
         if self.max_trips_per_vehicle_slot < 1:
             raise ValueError("max_trips_per_vehicle_slot must be at least 1")
+        for slot in self.forbidden_slots:
+            if not (0 <= slot < self.horizon_slots):
+                raise ValueError(
+                    f"forbidden slot {slot} is outside 0..{self.horizon_slots - 1}"
+                )
+        for vehicle in self.unavailable_vehicles:
+            if not (0 <= vehicle < self.fleet_size):
+                raise ValueError(
+                    f"unavailable vehicle {vehicle} is outside 0..{self.fleet_size - 1}"
+                )
 
         self.depot: Cell = tuple(instance.start)  # type: ignore[assignment]
         self._world = GridWorld(instance)
@@ -558,7 +576,11 @@ class CSPProblem:
 
         trips: List[Trip] = []
         for slot in range(parcel.window_start, parcel.window_end + 1):
+            if slot in self.forbidden_slots:
+                continue
             for vehicle in range(self.fleet_size):
+                if vehicle in self.unavailable_vehicles:
+                    continue
                 if parcel.parcel_class not in self.vehicle_capabilities[vehicle]:
                     continue
                 for trip_index in range(self.max_trips_per_vehicle_slot):
@@ -703,7 +725,27 @@ class CSPProblem:
                     )
                 )
 
-            # (b) special-class capability
+            # (a) depot-outage / forbidden slot
+            if trip.slot in self.forbidden_slots:
+                violations.append(
+                    Violation(
+                        "a",
+                        f"trip slot {trip.slot} is unavailable (depot outage)",
+                        (pid,),
+                        trip,
+                    )
+                )
+
+            # (b) fleet availability / special-class capability
+            if trip.vehicle in self.unavailable_vehicles:
+                violations.append(
+                    Violation(
+                        "b",
+                        f"vehicle {trip.vehicle} is unavailable (breakdown)",
+                        (pid,),
+                        trip,
+                    )
+                )
             if 0 <= trip.vehicle < self.fleet_size and parcel.parcel_class not in self.vehicle_capabilities[trip.vehicle]:
                 violations.append(
                     Violation(
