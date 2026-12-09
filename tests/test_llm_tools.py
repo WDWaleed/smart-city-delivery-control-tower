@@ -8,7 +8,7 @@ from delivery.llm.tools import TOOL_SCHEMAS, DispatcherToolbox
 
 def test_tool_schemas_well_formed():
     names = {s["function"]["name"] for s in TOOL_SCHEMAS}
-    assert names == {"plan_route", "simulate", "inspect_twists"}
+    assert names == {"plan_route", "simulate", "reschedule", "query_risk", "inspect_twists"}
 
 
 def test_plan_route_and_simulate_deterministic():
@@ -57,3 +57,68 @@ def test_mock_client_scripted_tool_flow():
     resp = client.generate([{"role": "user", "content": "Find optimal route"}], tools=TOOL_SCHEMAS)
     assert len(resp.tool_calls) == 1
     assert resp.tool_calls[0]["function"]["name"] == "plan_route"
+
+
+def test_stop_order_precedence_in_plan_and_simulate():
+    tb = DispatcherToolbox()
+    constraints = {"stop_order": [3]}
+    res = tb.execute(
+        "plan_route",
+        {"algorithm": "astar", "heuristic": "own", "constraints": constraints},
+    )
+    assert res["status"] == "SUCCESS"
+    ordered = res["route_summary"]["stop_order"]
+    assert ordered[0] == 3
+
+    sim = tb.execute("simulate", {"plan": res["plan"], "slip_p": 0.0, "constraints": constraints})
+    assert sim["status"] == "SUCCESS"
+    assert sim["route_summary"]["illegal_steps"] == 0
+    first_position = sim["route_summary"]["delivery_order"][0]
+    assert ordered[first_position] == 3
+
+
+def test_reschedule_and_query_risk_tools():
+    tb = DispatcherToolbox()
+
+    reschedule = tb.execute(
+        "reschedule",
+        {
+            "disruptions": [
+                {"slot": 6, "type": "vehicle_breakdown", "target": 2}
+            ],
+            "current_slot": 6,
+        },
+    )
+    assert reschedule["status"] == "SUCCESS"
+    assert reschedule["route_summary"]["scheduled"] >= 1
+    assert all(
+        route["vehicle"] != 2 for route in reschedule["route_summary"]["routes"]
+    )
+
+    risk = tb.execute(
+        "query_risk",
+        {"evidence": {"weather": "rainy", "rush_hour": "peak"}, "variable": "delay"},
+    )
+    assert risk["status"] == "SUCCESS"
+    assert 0.0 <= risk["route_summary"]["probability"] <= 1.0
+    assert risk["route_summary"]["evidence"] == {
+        "weather": "Rain",
+        "rush_hour": "Peak",
+    }
+
+    bad_vehicle = tb.execute(
+        "reschedule",
+        {
+            "disruptions": [
+                {"slot": 6, "type": "vehicle_breakdown", "target": 9}
+            ],
+            "current_slot": 6,
+        },
+    )
+    assert bad_vehicle["status"] == "INVALID_ARG"
+
+    bad_evidence = tb.execute(
+        "query_risk",
+        {"evidence": {"meteor_shower": "Present"}, "variable": "delay"},
+    )
+    assert bad_evidence["status"] == "INVALID_ARG"

@@ -70,3 +70,44 @@ def test_react_self_repair_blocks_invalid_calls_before_side_effects():
     # Toolbox was NEVER called with stop 99!
     assert len(tb.call_history) == 1
     assert tb.call_history[0]["arguments"]["constraints"]["target_stops"] == [0]
+
+
+def test_validator_covers_control_tower_tools():
+    val = ArgumentValidator()
+
+    # Reschedule: invented vehicle, all vehicles unavailable, bad slot, bad segment
+    assert val(
+        "reschedule",
+        {
+            "disruptions": [
+                {"slot": 6, "type": "vehicle_breakdown", "target": 9}
+            ]
+        },
+    ) is not None
+    assert val("reschedule", {"unavailable_vehicles": [0, 1, 2, 3]}) is not None
+    assert val("reschedule", {"current_slot": 99}) is not None
+    assert val(
+        "reschedule",
+        {"disruptions": [{"slot": 3, "type": "road_closure", "target": 9}]},
+    ) is not None
+
+    # Query risk: unknown variable, unknown state, contradictory evidence, bounds
+    assert val("query_risk", {"evidence": {"meteor_shower": "Present"}}) is not None
+    assert val("query_risk", {"evidence": {"weather": "tornado"}}) is not None
+    assert val(
+        "query_risk", {"evidence": {"delay": "Delayed"}, "variable": "delay"}
+    ) is not None
+    assert val(
+        "query_risk",
+        {"evidence": {"weather": "Rain"}, "corridor": [0, 0, 99, 99]},
+    ) is not None
+
+    # Valid Control Tower calls return None
+    assert val(
+        "reschedule",
+        {
+            "disruptions": [{"slot": 3, "type": "road_closure", "target": 2}],
+            "current_slot": 3,
+        },
+    ) is None
+    assert val("query_risk", {"evidence": {"weather": "Rain"}}) is None

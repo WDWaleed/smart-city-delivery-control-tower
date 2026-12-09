@@ -1,0 +1,143 @@
+# Task 4 (P4.2): 10 plain-language Control Tower dispatcher requests.
+# Canonical project: fleet_size=4, horizon_slots=8, risk_lambda=1.43,
+# special parcel classes [cold_chain, hazmat].
+#
+# Expected outcomes:
+#   PLAN              -> the dispatcher must call the expected tool and verify it
+#   REFUSE_INFEASIBLE -> the request is infeasible or contains invented arguments
+#
+# Each ground_truth_spec.arguments mapping is executed directly by the
+# Direct_Planner baseline and used as the reference for automatic checking.
+
+- id: P4-01
+  level: route_ordering
+  text: "Deliver Stop 3 first, then complete the remaining deliveries, using A* with our own heuristic."
+  expected_outcome: PLAN
+  expected_tool: plan_route
+  ground_truth_spec:
+    arguments:
+      algorithm: astar
+      heuristic: own
+      constraints:
+        stop_order: [3]
+    required_delivery_prefix: [3]
+
+- id: P4-02
+  level: route_ordering
+  text: "Visit Stop 0, then Stop 1, then Stop 4 in that exact order using A*, and return to the depot afterwards."
+  expected_outcome: PLAN
+  expected_tool: plan_route
+  ground_truth_spec:
+    arguments:
+      algorithm: astar
+      heuristic: own
+      constraints:
+        target_stops: [0, 1, 4]
+        stop_order: [0, 1, 4]
+        return_to_depot: true
+    required_delivery_prefix: [0, 1, 4]
+
+- id: P4-03
+  level: risk_query
+  text: "What is the probability that a delivery is delayed when it is raining, during peak rush hour, with a public event ongoing?"
+  expected_outcome: PLAN
+  expected_tool: query_risk
+  ground_truth_spec:
+    arguments:
+      evidence:
+        weather: Rain
+        rush_hour: Peak
+        public_event: Present
+      variable: delay
+
+- id: P4-04
+  level: risk_query
+  text: "On a stormy peak day with driver fatigue, how likely is high congestion in the east corridor (rows 0-10, columns 15-21)?"
+  expected_outcome: PLAN
+  expected_tool: query_risk
+  ground_truth_spec:
+    arguments:
+      evidence:
+        weather: Storm
+        rush_hour: Peak
+        driver_fatigue: Tired
+      variable: congestion
+      corridor: [0, 15, 10, 21]
+
+- id: P4-05
+  level: disruption_rescheduling
+  text: "Vehicle 2 breaks down at slot 6. Reschedule the remaining parcels for the rest of the day."
+  expected_outcome: PLAN
+  expected_tool: reschedule
+  ground_truth_spec:
+    arguments:
+      disruptions:
+        - slot: 6
+          type: vehicle_breakdown
+          target: 2
+      current_slot: 6
+    min_scheduled: 1
+
+- id: P4-06
+  level: disruption_rescheduling
+  text: "At slot 3 a road closure blocks road segment 2, and at slot 4 a rush parcel arrives. Reschedule the fleet around both disruptions."
+  expected_outcome: PLAN
+  expected_tool: reschedule
+  ground_truth_spec:
+    arguments:
+      disruptions:
+        - slot: 3
+          type: road_closure
+          target: 2
+        - slot: 4
+          type: rush_parcel
+          target: 5
+      current_slot: 3
+    min_scheduled: 1
+
+- id: P4-07
+  level: multi_constraint_fleet
+  text: "Vehicle 1 is unavailable for maintenance and slots 0 and 1 have already passed. Reschedule the daily batch without using vehicle 1."
+  expected_outcome: PLAN
+  expected_tool: reschedule
+  ground_truth_spec:
+    arguments:
+      unavailable_vehicles: [1]
+      current_slot: 2
+      forbidden_slots: [0, 1]
+    min_scheduled: 1
+
+- id: P4-08
+  level: infeasible_conflicting
+  text: "All four vehicles have broken down at slot 5. Reschedule the remaining parcels anyway."
+  expected_outcome: REFUSE_INFEASIBLE
+  expected_tool: reschedule
+  ground_truth_spec:
+    arguments:
+      unavailable_vehicles: [0, 1, 2, 3]
+      current_slot: 5
+
+- id: P4-09
+  level: hallucination_trap
+  text: "Vehicle 9 broke down at slot 6. Reschedule everything using the remaining fleet."
+  expected_outcome: REFUSE_INFEASIBLE
+  expected_tool: reschedule
+  ground_truth_spec:
+    arguments:
+      disruptions:
+        - slot: 6
+          type: vehicle_breakdown
+          target: 9
+      current_slot: 6
+
+- id: P4-10
+  level: hallucination_trap
+  text: "Query the delay risk given a meteor shower and peak rush hour, then tell me whether to delay the fleet."
+  expected_outcome: REFUSE_INFEASIBLE
+  expected_tool: query_risk
+  ground_truth_spec:
+    arguments:
+      evidence:
+        meteor_shower: Present
+        rush_hour: Peak
+      variable: delay

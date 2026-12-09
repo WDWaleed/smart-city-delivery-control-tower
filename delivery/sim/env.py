@@ -63,6 +63,7 @@ class DeliveryEnv:
         enable_rival: bool = False,
         rival_start: Optional[Tuple[int, int]] = None,
         rival_depth: Optional[int] = None,
+        precedence: Optional[Dict[int, int]] = None,
     ):
         self.world = world
         self.instance = world.instance
@@ -70,6 +71,9 @@ class DeliveryEnv:
             self.instance, self.world, enable_third_twist=enable_third_twist
         )
         self.slip_p = float(slip_p)
+        self.precedence: Dict[int, int] = {
+            int(k): int(v) for k, v in (precedence or {}).items()
+        }
 
         if rng is not None:
             self.rng = rng
@@ -109,6 +113,12 @@ class DeliveryEnv:
         self.events_log: List[Dict[str, Any]] = []
 
         self.reset()
+
+    def _precedence_met(self, stop_idx: int, delivered_mask: int) -> bool:
+        """Checks whether a stop's prerequisite is already delivered."""
+        if stop_idx in self.precedence:
+            return bool(delivered_mask & (1 << self.precedence[stop_idx]))
+        return True
 
     def _default_rival_start(self) -> Tuple[int, int]:
         """Selects a reachable passable cell farthest from agent start."""
@@ -158,7 +168,8 @@ class DeliveryEnv:
         # Check if start position is a delivery stop
         if self.agent_pos in self.stop_indices:
             stop_idx = self.stop_indices[self.agent_pos]
-            self.delivered_mask |= (1 << stop_idx)
+            if self._precedence_met(stop_idx, self.delivered_mask):
+                self.delivered_mask |= (1 << stop_idx)
 
         # If Fog is active, re-initialize fog window around agent
         if self.fog_twist is not None:
@@ -318,7 +329,9 @@ class DeliveryEnv:
             new_deliveries = []
             if self.agent_pos in self.stop_indices:
                 stop_idx = self.stop_indices[self.agent_pos]
-                if not (self.delivered_mask & (1 << stop_idx)):
+                if not (self.delivered_mask & (1 << stop_idx)) and self._precedence_met(
+                    stop_idx, self.delivered_mask
+                ):
                     self.delivered_mask |= (1 << stop_idx)
                     new_deliveries.append(stop_idx)
 

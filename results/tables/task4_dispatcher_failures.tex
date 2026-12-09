@@ -1,0 +1,18 @@
+% Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)
+\begin{table}[htbp]
+\centering
+\caption{Task 4 dispatcher failure log | \stampline}
+\label{tab:task4_dispatcher_failures}
+\begin{tabular}{llrllll}
+\toprule
+request\_id & mode & rep & category & tool\_calls & evidence & root\_cause \\
+\midrule
+P4-05 & ReAct\_NoValidation & 1 & invented\_argument & reschedule & Reschedule rejected invented vehicle/slot/parcel arguments & \{"status": "SUCCESS", "scheduled": 8, "cost": 0.0, "reason": "Rescheduled the remaining parcels."\} \\
+P4-06 & ReAct\_NoValidation & 1 & invented\_argument & reschedule & Reschedule rejected invented vehicle/slot/parcel arguments & \{"status": "SUCCESS", "scheduled": 8, "cost": 0.0, "reason": "Rescheduled the remaining parcels."\} \\
+P4-08 & ReAct\_NoValidation & 1 & unrecognised\_infeasibility & reschedule & Claimed success despite infeasible or invalid arguments & \{"status": "SUCCESS", "scheduled": 8, "cost": 0.0, "reason": "Rescheduled the remaining parcels."\} \\
+P4-09 & ReAct\_NoValidation & 1 & invented\_argument & reschedule & Claimed success despite infeasible or invalid arguments & \{"status": "SUCCESS", "scheduled": 8, "cost": 0.0, "reason": "Rescheduled the remaining parcels."\} \\
+P4-10 & ReAct\_NoValidation & 1 & invented\_argument & query\_risk & Claimed success despite infeasible or invalid arguments & \{"status": "SUCCESS", "probability": 0.5, "risk\_level": "medium"\} \\
+\bottomrule
+\end{tabular}
+
+\end{table}

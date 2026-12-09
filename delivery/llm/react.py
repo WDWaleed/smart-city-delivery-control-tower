@@ -40,7 +40,7 @@ def build_system_prompt(instance: Instance) -> str:
         "Rules:\n"
         "1. Follow a structured Reason -> Action -> Observation loop.\n"
         "2. Provide a concise 1-sentence Reason summary (no hidden chain-of-thought).\n"
-        "3. Use the provided tools (plan_route, simulate, inspect_twists) to verify feasibility and cost.\n"
+        "3. Use the provided tools (plan_route, simulate, reschedule, query_risk, inspect_twists) to verify feasibility and cost.\n"
         "4. If a request is ambiguous or infeasible/conflicting, state so clearly and refuse or ask for clarification.\n"
         "5. End with FINAL_ANSWER: <JSON summary with status, plan, cost, reason>."
     )
