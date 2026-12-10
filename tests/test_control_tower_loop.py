@@ -19,10 +19,12 @@ from delivery.control_tower.disruptions import (
 from delivery.control_tower.sim_loop import (
     CONFIGURATIONS,
     DayConfig,
+    _reschedule,
     default_risk_cost_map,
     run_day,
     run_paired_days,
 )
+from delivery.csp.model import Parcel
 from delivery.instance import get_canonical_project_instance
 
 
@@ -377,6 +379,73 @@ def test_quick_paired_mode_runs_three_days_per_configuration():
         20262,
         20262,
     ]
+
+
+def test_reschedule_keeps_partial_assignment_after_capability_loss(project_instance):
+    instance, project = project_instance
+    stops = [tuple(cell) for cell in instance.delivery_stops]
+
+    # Vehicles 0 and 3 are the only cold-chain-capable vehicles.  Once both are
+    # unavailable, the cold-chain parcels are honestly unserviceable, but the
+    # standard parcels must still be rescheduled instead of dropping the day.
+    active = {
+        parcel_id: Parcel(
+            parcel_id=parcel_id,
+            destination=stops[parcel_id % len(stops)],
+            parcel_class="cold_chain" if parcel_id < 3 else "standard",
+            window_start=0,
+            window_end=7,
+        )
+        for parcel_id in range(6)
+    }
+    schedule, method = _reschedule(
+        active,
+        working_instance=instance,
+        project=project,
+        current_slot=1,
+        forbidden_slots=set(),
+        unavailable_vehicles={0, 3},
+        risk_cost_map=None,
+        use_csp=True,
+        use_risk=False,
+        seed=7,
+        csp_time_limit_s=1.0,
+        min_conflicts_time_limit_s=0.5,
+        travel_budget=460.0,
+    )
+    assert schedule
+    assert set(schedule) <= {3, 4, 5}
+    assert method in {"backtracking_mrv_fc", "min_conflicts", "greedy_partial"}
+
+    # A full-horizon problem that cannot fit is answered with a checked partial
+    # assignment rather than an empty schedule.
+    overloaded = {
+        parcel_id: Parcel(
+            parcel_id=parcel_id,
+            destination=stops[parcel_id % len(stops)],
+            parcel_class="standard",
+            window_start=0,
+            window_end=7,
+        )
+        for parcel_id in range(20)
+    }
+    partial, method = _reschedule(
+        overloaded,
+        working_instance=instance,
+        project=project,
+        current_slot=7,
+        forbidden_slots=set(),
+        unavailable_vehicles={0, 3},
+        risk_cost_map=None,
+        use_csp=True,
+        use_risk=False,
+        seed=11,
+        csp_time_limit_s=1.0,
+        min_conflicts_time_limit_s=0.5,
+        travel_budget=460.0,
+    )
+    assert method == "greedy_partial"
+    assert 0 < len(partial) < len(overloaded)
 
 
 def test_invalid_configuration_is_rejected():

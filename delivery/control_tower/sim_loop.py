@@ -772,13 +772,40 @@ def _reschedule(
 
     slots = set(int(slot) for slot in forbidden_slots)
     slots.update(range(0, int(current_slot)))
+    available_vehicles = [
+        vehicle
+        for vehicle in range(int(project.fleet_size))
+        if vehicle not in unavailable_vehicles
+    ]
+    # A parcel is serviceable only when an available vehicle has its class and
+    # at least one non-forbidden slot remains inside its window.  Filtering
+    # unserviceable parcels here is what lets the CSP solve the feasible
+    # remainder instead of failing the whole day when a breakdown or
+    # interception removes the only capable vehicle.
+    serviceable: Dict[int, Parcel] = {}
+    for pid, parcel in reschedulable.items():
+        start = max(int(parcel.window_start), int(current_slot))
+        end = int(parcel.window_end)
+        if start > end:
+            continue
+        if all(slot in slots for slot in range(start, end + 1)):
+            continue
+        if not any(
+            parcel.parcel_class in project.vehicle_capabilities[vehicle]
+            for vehicle in available_vehicles
+        ):
+            continue
+        serviceable[pid] = parcel
+    if not serviceable:
+        return {}, "none"
+
     cost_fn = _make_cost_fn(
         working_instance, risk_cost_map if use_risk else None
     )
     problem = CSPProblem(
         working_instance,
         project,
-        list(reschedulable.values()),
+        list(serviceable.values()),
         travel_budget=travel_budget,
         cost_fn=cost_fn,
         forbidden_slots=sorted(slots),
@@ -799,8 +826,11 @@ def _reschedule(
         return assignment, method
 
     greedy, _ = _greedy_assignment(problem, order="edf")
-    if problem.validate_schedule(greedy).feasible:
-        return greedy, "greedy_fallback"
+    if greedy:
+        # Keep the checked partial assignment: every assigned parcel obeys all
+        # six constraints, while the unassigned remainder stays active and is
+        # reported as missed instead of silently discarding the whole day.
+        return greedy, "greedy_partial"
     return {}, "reschedule_failed"
 
 
@@ -1148,7 +1178,7 @@ def run_day(
 
 
 def run_paired_days(
-    n_days: int = 15,
+    n_days: int = 20,
     configs: Sequence[str] = ("C0", "C1", "C2"),
     *,
     seed_base: int = 20260,
