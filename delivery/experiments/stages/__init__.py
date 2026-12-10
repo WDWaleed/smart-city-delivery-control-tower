@@ -21,6 +21,7 @@ from delivery.experiments.stages.stage_slip import run_slip_experiment
 from delivery.experiments.stages.stage_task2_csp import run_task2_csp_experiment
 from delivery.experiments.stages.stage_task3_risk import run_task3_risk_experiment
 from delivery.experiments.stages.stage_task4_dispatcher import run_task4_dispatcher
+from delivery.experiments.stages.stage_task4_integration import run_task4_integration
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,12 @@ STAGE_SPECS: Dict[str, StageSpec] = {
         dependencies=["task3_risk"],
         description="Task 4: 10-request Control Tower dispatcher with and without validation",
     ),
+    "task4_integration": StageSpec(
+        name="task4_integration",
+        runner=lambda quick=False, **_: run_task4_integration(quick=quick),
+        dependencies=["task3_risk", "task4_dispatcher"],
+        description="Task 4: C0 vs C1 vs C2 integrated Control Tower comparison",
+    ),
     "partD": StageSpec(
         name="partD",
         runner=lambda quick=False, llm_mode="replay", **_: run_partD_evaluation(
@@ -158,6 +165,7 @@ STAGE_ALIASES: Dict[str, str] = {
     "stage_task2_csp": "task2_csp",
     "stage_task3_risk": "task3_risk",
     "stage_task4_dispatcher": "task4_dispatcher",
+    "stage_task4_integration": "task4_integration",
 }
 
 __all__ = [
