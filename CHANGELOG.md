@@ -16,6 +16,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added `docs/csp_feasibility_analysis.md` and `PD11` documenting the Option A wave/trip CSP model, replacing the infeasible one-parcel-per-slot interpretation.
 - `results/MANIFEST.json` is now generated provenance and git-ignored; full `run_all.py` runs regenerate it.
 
+## [1.4.0] - 2026-12-10 (P4 — Task 4 Integrated System & Dispatcher)
+
+### Added
+- `delivery/control_tower/disruptions.py`: deterministic handlers for all five disruption types (`road_closure`, `vehicle_breakdown`, `rush_parcel`, `depot_outage`, `rival_swarm`), a mutable `DisruptionState`, safe road-segment selection that never strands the depot or an active parcel destination, and the canonical three-trigger parser.
+- `delivery/control_tower/sim_loop.py`: the integrated daily loop over every slot `0 .. horizon_slots - 1`, with `C0` (naive ID-order packing + OEL routing), `C1` (Backtracking+MRV+FC / Min-Conflicts scheduling + OEL routing), and `C2` (C1 + the exact P3 risk-aware cost map); deterministic slip and rival streams; per-trip execution with nearest-goal recovery; disruption handling followed by `_reschedule()`; and on-time rate, total route cost, interceptions, replans, and disruption metrics. `run_paired_days()` evaluates the same day seeds across configurations.
+- `delivery/csp/model.py` extended with backward-compatible `forbidden_slots` and `unavailable_vehicles` so depot outages and vehicle breakdowns are enforced by the CSP domains and `validate_schedule()`.
+- `tests/test_control_tower_loop.py` (13 tests): canonical disruption parsing, safe closures, all five handlers, a normal day, a disruption day, all three configurations end-to-end, determinism, paired seeds, quick mode, risk-map sanity, and checked partial rescheduling after capability loss.
+- `delivery/llm/tools.py` extended to the five dispatcher tools (`plan_route`, `simulate`, `reschedule`, `query_risk`, `inspect_twists`), including `stop_order`/precedence constraints in planning and simulation, risk evidence normalisation, and project-aware toolbox execution.
+- `delivery/llm/validation.py`: pre-execution argument validation for all five tools, covering cell bounds, parcel/vehicle IDs, slot bounds, risk variable/state names, stop-order and route-contract contradictions, and infeasible fleet/capability combinations.
+- `data/project_requests.yaml`: ten plain-language Control Tower requests (`P4-01`..`P4-10`) spanning route ordering, risk queries, disruption rescheduling, multi-constraint fleet queries, and infeasible/hallucination traps.
+- `delivery/llm/checker.py` rebuilt as a tool-agnostic request checker; `delivery/llm/project_client.py` and `results/llm_project_cache.jsonl` provide a deterministic offline `offline-scripted/dispatcher-script-v1` cache for reproducible replay.
+- `delivery/experiments/stages/stage_task4_dispatcher.py`: runs the ten requests through the direct planner baseline and the ReAct dispatcher with and without validation, logs wrong-tool, invented-argument, ignored-constraint, and invalid-plan failures, writes stamped summary/raw/failure tables and `task4_dispatcher_validation.png`, and generates `docs/project_sra_mapping.md` from the recorded traces.
+- `delivery/experiments/stages/stage_task4_integration.py`: compares `C0`/`C1`/`C2` over 20 paired simulated days with mean ± 95% CI and paired-difference CIs for on-time rate, total route cost, and rival interceptions, writing stamped `task4_configurations`, `task4_paired_differences`, `task4_raw`, and `task4_comparison.png`.
+- `tests/test_task4_integration.py`: quick-mode stamped-output contract test for the integrated configuration stage.
+
+### Changed
+- `delivery/sim/env.py`: `DeliveryEnv` accepts and enforces a stop-order precedence constraint at reset and during automatic delivery.
+- `delivery/llm/react.py`: the system prompt lists all five Control Tower tools.
+- Rescheduling now filters parcels that no available vehicle can legally serve and keeps a checked partial greedy assignment when the CSP cannot assign every remaining parcel, instead of failing the whole day after a breakdown or interception.
+
+### Verified
+- `pytest tests/test_llm_tools.py tests/test_validation.py tests/test_react.py -q`: **11 passed**.
+- `pytest tests/test_control_tower_loop.py -q`: **13 passed**.
+- `pytest -q`: **247 passed, 1 deselected** (367.86s).
+- `python run_all.py --only task4_dispatcher --quick`: **COMPLETED**, including the deterministic scripted fallback when the replay cache is absent.
+- `python run_all.py --only task4_integration --quick`: **COMPLETED** with 3 paired days × 3 configurations, stamped quick-mode outputs under `results/quick/`.
+- `python run_all.py --only task4_integration`: **COMPLETED** with 20 paired days and 60 parcels/day; outputs stamped under `results/tables/` and `results/figures/`.
+- Dispatcher replay (`offline-scripted/dispatcher-script-v1`, `mode=replay`): direct planner `100.0% [72.2, 100.0]`, ReAct without validation `50.0% [23.7, 76.3]`, ReAct with validation `100.0% [72.2, 100.0]`. The no-validation run logs five failures (`P4-05`, `P4-06`, `P4-08`, `P4-09`, `P4-10`) in the stamped failure table; validation blocks or repairs every one.
+- 20-day integrated comparison (mean [95% CI]): `C0` on-time `96.31% [92.87, 99.74]`, cost `7511.00 [6898.51, 8123.49]`, interceptions `0.80 [0.38, 1.22]`; `C1` `93.69% [85.63, 100.00]`, `7378.85 [6481.18, 8276.52]`, `1.30 [0.84, 1.76]`; `C2` `93.62% [85.56, 100.00]`, `7433.60 [6629.94, 8237.26]`, `1.40 [0.93, 1.87]`.
+- Paired differences: `C1 - C0` on-time `-2.62 pp [-11.05, +5.82]` and cost `-132.15 [-1262.24, +997.94]`; `C2 - C1` on-time `-0.08 pp [-0.36, +0.21]` and cost `+54.75 [-438.62, +548.12]`. No paired 95% CI excludes zero, so this 20-day sample does not establish a significant on-time or interception advantage; `C1`/`C2` retain a lower point-estimate route cost than `C0`.
+
 ## [1.3.0] - 2026-12-08 (P3 — Task 3 Delivery Risk)
 
 ### Added
