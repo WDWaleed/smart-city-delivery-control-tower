@@ -16,6 +16,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added `docs/csp_feasibility_analysis.md` and `PD11` documenting the Option A wave/trip CSP model, replacing the infeasible one-parcel-per-slot interpretation.
 - `results/MANIFEST.json` is now generated provenance and git-ignored; full `run_all.py` runs regenerate it.
 
+## [1.5.0] - 2026-12-11 (P5 — Control Tower Dashboard)
+
+### Added
+- `delivery/ui/app.py`: five stamped Streamlit tabs over the shared project backends — **City Map & Routing** (single/per-vehicle routes, risk overlay, live start/stop/twist/slip/λ controls), **Fleet Schedule** (12-parcel batch, both CSP solvers, six constraint checks, disruption injection), **Delivery Risk** (stamped BN DAG, exact vs rejection sampling, risk-adjusted route comparison), **Rival Arena** (chaser/blocker/interceptor replays), and **LLM Dispatcher** (replay/mock/live modes, validated 5-tool trace).
+- `delivery/ui/backend.py`: thin UI parity layer with `build_configured_instance`, `run_ui_plan`, `run_ui_fleet_routes`, `build_ui_csp_schedule`, `build_ui_risk_context`, `run_ui_risk_query`, `run_ui_risk_overlay`, `run_ui_dispatcher`, and cached batch/risk contexts; no second planner, CSP solver, BN, or dispatcher implementation.
+- `tests/test_ui_control_tower.py` (5 tests): five tabs with header/tab/footer stamps, CSP and disruption reschedule parity with all six constraints, exact/rejection BN parity, and dispatcher parity with the validator toggle.
+- `docs/project_ui_manual_test.md`: PA5 checklist covering the normal day, disruption day, dispatcher request, live one-parameter change, all five tabs, stamp checks, and honest edge cases.
+- `docs/project_viva_live_changes.md`: measured UI/CLI parity drills for `slip_probability`, `stop`, `twist`, `risk_lambda`, and `disruption_slot`, including cold/warm cache notes and exact commands.
+- `report/figures/ui_*.png`: seven stamped full-page captures — six required states plus a supplementary Tab 1 risk-overlay state.
+
+### Fixed
+- `run_ui_risk_query` now returns `sampling.probabilities`, so the Tab 3 state table shows the rejection-sampling column instead of zeroes; `tests/test_ui_control_tower.py` asserts parity with the direct sampler.
+
+### Changed
+- Tab 1 now uses project wording — `Control Tower Route Planner` and `Control Tower Route (<instance>)` — instead of the legacy OEL labels.
+- The UI manual record uses the plain Tab 1 route as the primary screenshot so its base cell colours match the live app; the risk-tinted overlay remains a separate stamped evidence image.
+
+### Verified
+- `pytest -q`: **252 passed, 1 deselected** (165.81s).
+- `streamlit run delivery/ui/app.py`: starts cleanly; all five tabs render the header, tab, and footer stamps.
+- Manual walkthrough: normal day across Tabs 1–5, disruption day (`vehicle_breakdown` slot 3, `depot_outage` slots 2/6), P4-01 success, and P4-05 validator repair all pass; screenshots saved under `report/figures/`.
+- Five required live-change drills (median): slip `1.811 s`, stop `1.689 s`, twist `1.486 s`, risk λ `0.439 s` warm (`3.229 s` cold context; `23.410 s` first-ever cold), disruption slot `0.003 s` warm (`1.258 s` first slot); every drill is ≤ `300 s`.
+- Tab 3: exact `P(Delayed) = 0.3869`, rejection `0.3928`, absolute error `0.0059`.
+- Tab 2: 12-parcel batch `SOLVED`, budget `460.0`, all six constraints `PASS`; disruption reschedules keep the slot/vehicle restriction visible.
+- Tab 4: chaser replay `LOSS (CAPTURED)`, 53 steps, 2 slip replans.
+- Tab 5: P4-01 replay `COMPLETED`, 1 tool call, 0 validation interventions; P4-05 records and repairs the invalid first call.
+
 ## [1.4.0] - 2026-12-10 (P4 — Task 4 Integrated System & Dispatcher)
 
 ### Added
