@@ -1012,6 +1012,8 @@ def run_ui_risk_query(
         seed=int(seed),
         exact_probability=float(exact.estimate),
     )
+    sampling_payload = sampling.to_dict()
+    sampling_payload["probabilities"] = dict(sampling.probabilities)
     return {
         "variable": variable,
         "query_state": query_state,
@@ -1023,7 +1025,7 @@ def run_ui_risk_query(
             "probabilities": dict(exact.probabilities),
             "runtime_s": float(exact.runtime_s),
         },
-        "sampling": sampling.to_dict(),
+        "sampling": sampling_payload,
     }
 
 
@@ -1100,7 +1102,7 @@ def run_ui_fleet_routes(
     risk_cost_map: Optional[np.ndarray] = None,
     time_limit_s: float = 5.0,
 ) -> Dict[str, Any]:
-    """Plans one OEL route per CSP trip for the multi-vehicle map view."""
+    """Plans one project route per CSP trip for the multi-vehicle map view."""
     if instance is None or project is None:
         instance, project = get_canonical_project_instance()
     batch = _cached_batch(instance, project, int(n_parcels), int(seed))

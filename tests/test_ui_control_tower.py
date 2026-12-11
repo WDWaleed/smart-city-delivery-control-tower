@@ -181,6 +181,9 @@ def test_ui_risk_query_matches_exact_inference_and_rejection_sampling():
     assert ui["sampling"]["acceptance_rate"] == pytest.approx(
         direct_sampling.acceptance_rate
     )
+    assert ui["sampling"]["probabilities"] == pytest.approx(
+        direct_sampling.probabilities
+    )
 
 
 def test_ui_dispatcher_calls_match_direct_toolbox_and_validator_toggle():
