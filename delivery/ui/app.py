@@ -4,7 +4,7 @@ Run with:
     streamlit run delivery/ui/app.py
 
 The dashboard has five stamped tabs:
-1. City Map & Routing (OEL planner, risk overlay, single/multi-vehicle routes)
+1. City Map & Routing (project route planner, risk overlay, single/multi-vehicle routes)
 2. Fleet Schedule (CSP) (Backtracking+MRV+FC vs Min-Conflicts, six checks)
 3. Delivery Risk (BN) (exact pgmpy inference vs rejection sampling)
 4. Rival Arena (chaser/blocker/interceptor W/D/L replays)
@@ -299,7 +299,7 @@ def main() -> None:
         _tab_stamp()
         map_column, info_column = st.columns([1.25, 1.0])
         with info_column:
-            st.subheader("OEL Route Planner")
+            st.subheader("Control Tower Route Planner")
             route_mode = st.radio(
                 "Route View",
                 ["Single route", "Per-vehicle fleet routes"],
@@ -460,7 +460,7 @@ def main() -> None:
                     inst,
                     trajectory=plan_result["trajectory"],
                     risk_probabilities=risk_probabilities,
-                    title=f"OEL Route ({inst.id})",
+                    title=f"Control Tower Route ({inst.id})",
                 )
             else:
                 fig = render_map_figure(
