@@ -79,10 +79,10 @@ Inspect the canonical instance, certify feasibility, or run a live-parameter ove
 
 ## 3. One-Command Reproduction Pipeline
 
-`run_all.py` executes all 13 dependency-ordered stages (`partA_benchmark`, `partA_reflex`, `partB_heuristics`, `partB_inadmissible`, `partB_ids_memory`, `partB_six_algorithms`, `partC_pruning`, `partC_slip`, `partC_games`, `partD`, `ablation`, `failure`, `numbers`) and writes `results/MANIFEST.json` in full mode (or `results/quick/MANIFEST.json` under `--quick`).
+`run_all.py` executes the nine dependency-ordered Semester Project stages (`task1_pruning`, `task1_slip`, `task1_games`, `task2_csp`, `task3_risk`, `task4_dispatcher`, `task4_integration`, `failure`, `numbers`) and writes `results/MANIFEST.json` in full mode (or `results/quick/MANIFEST.json` under `--quick`). The earlier OEL stages remain available with `--only` or `--all` (`partA_benchmark`, `partA_reflex`, `partB_heuristics`, `partB_inadmissible`, `partB_ids_memory`, `partB_six_algorithms`, `partD`, `ablation`).
 
 ```bash
-# Quick validation mode (~3.7 min): 3-5 scenarios, 4 games, isolated under results/quick/
+# Quick validation mode (compact samples, isolated under results/quick/)
 .\.venv\Scripts\python.exe run_all.py --quick
 
 # Full official reproduction mode (writes results/tables/, results/figures/, results/numbers.json, report/generated_numbers.tex)
@@ -91,7 +91,7 @@ Inspect the canonical instance, certify feasibility, or run a live-parameter ove
 
 > On Linux/macOS use `./.venv/bin/python run_all.py` instead.
 
-Useful flags: `--only STAGE1,STAGE2`, `--fresh` (bypass cache), `--llm-mode {replay,live}` (default `replay` for offline determinism), `--workers N` (serial default `1`).
+Useful flags: `--only STAGE1,STAGE2`, `--all` (add supplementary OEL stages), `--fresh` (ignore cached results), `--llm-mode {replay,live}` (default `replay` for offline determinism), `--workers N` (serial default `1`).
 
 ### Quick vs. Full Outputs (D19)
 - **Quick mode (`--quick`)** outputs are strictly isolated under `results/quick/` (`results/quick/tables/`, `results/quick/figures/`, `results/quick/numbers.json`, `results/quick/MANIFEST.json`) and **never** overwrite official full-mode results or `report/generated_numbers.tex`.

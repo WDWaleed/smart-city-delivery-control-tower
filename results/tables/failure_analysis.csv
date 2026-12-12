@@ -1,8 +1,13 @@
 # Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)
 Category,Count,Total_Evaluated,Example_Seed_Or_Request,Root_Cause,Mitigation
-Part A: Reflex Agent Failures,29,30,SCN-000,Stateless greedy/reflex agent trapped in local minima/wall oscillations without memory.,Replace with stateful A* search planner (Part B).
-Part B: Uninformed Bounded Search DNF (DLS/IDS),90,210,dls_low (SCN-000),DLS(d=10) hits CUTOFF below optimal depth; DLS(d=25)/IDS hit NODELIMIT on 5-stop branching.,Use A* with admissible CombinedMSTHeuristic (30/30 solved).
-Part C: Rival Capture Losses,88,100,Default Weights k=1,Stochastic slip (p=0.23) pushed agent toward Chaser or corridor trap.,Tactical Alpha-Beta window evasion + slip-triggered A* replanning.
-Part C: Step-Cap / Excess-Cost Draws,6,100,Default Weights k=12,Repeated rival evasion + slip detours exhausted T_max or kappa*C* budget.,Route-heavy evaluation weights (tuned) reduced draws and mean cost.
-Part D: LLM Dispatcher Failures (Live Groq),40,40,REQ-01 (ReAct_NoValidation),"Groq free-tier HTTP 429 rate limits, tool JSON schema errors, and premature stop (REQ-09).",ArgumentValidator improved accuracy (+5% WithVal vs NoVal) and blocked contradictions.
-UI / Runtime Failures,PENDING_M10,0,N/A,Streamlit UI (M10) manual verification not yet executed.,Complete M10.4 manual checklist before final v0.5.0 release.
+Part A: Reflex Agent Failures,29,30,SCN-000,Stateless greedy/reflex agent trapped in local minima/wall oscillations without memory.,Replace with stateful A* search planner.
+Part B: Uninformed Bounded Search DNF (DLS/IDS),90,210,dls_low (SCN-000),DLS(d=10) hits CUTOFF below optimal depth; DLS(d=25)/IDS hit NODELIMIT on 5-stop branching.,Use A* with admissible CombinedMSTHeuristic.
+Task 1: Rival Capture Losses,88,100,Default Weights k=1,Stochastic slip (p=0.23) pushed the agent toward the Chaser or into a corridor trap.,Tactical Alpha-Beta window evasion plus slip-triggered A* replanning.
+Task 1: Step-Cap / Excess-Cost Draws,6,100,Default Weights k=12,Repeated rival evasion and slip detours exhausted T_max or the kappa*C* budget.,Route-heavy tuned evaluation weights reduced draws and mean cost.
+Task 2: CSP Unsolved / Timeout Batches,0,40,N/A,"Wave/trip CSP exhausted its time or assignment budget, or the generated batch was infeasible.",Backtracking+MRV+FC with the wave/trip model; Min-Conflicts restart/stall limits; feasibility certificate.
+Task 3: Rejection Sampling Error > 2 pp (N=100k),0,3,N/A,"Finite-sample rejection variance at N=100,000.",Reported CPT queries use exact pgmpy enumeration; the 100k rejection run is a convergence check.
+Task 3: Explaining-Away Violations,0,2,N/A,Conditioning on an additional cause should reduce P(congestion=High); a violation would signal a CPT error.,Exact enumeration on the pgmpy network; asserting the strict inequality after every rebuild.
+Task 4: LLM Dispatcher Failures,5,20,P4-05 (ReAct_NoValidation),"ReAct plan repair failures: invented_argument, unrecognised_infeasibility","ArgumentValidator blocks or repairs out-of-bounds, invented, and contradictory tool arguments before planning."
+Task 4: Late / Undelivered Parcel Days,35,60,C1 day=20260,Rival interceptions and capability-loss disruptions removed or delayed parcels.,C1 CSP rescheduling after disruptions and C2 risk-aware costs; disruption slots reported separately.
+Part D: LLM Dispatcher Failures (Live Groq),13,40,REQ-02 (ReAct_NoValidation),"Groq free-tier HTTP 429 rate limits, tool JSON schema errors, and premature stop.",ArgumentValidator improved accuracy and blocked contradictions.
+UI / Runtime Failures (P5.2 manual verification),0,5,5 Control Tower tabs,None observed during the stamped P5.2 manual checklist and live-change drills.,"Persistent stamping, rerun/state guards, and offline replay; see docs/project_ui_manual_test.md."

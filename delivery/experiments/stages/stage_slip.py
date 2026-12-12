@@ -39,9 +39,9 @@ def run_slip_experiment(
     """Runs the M7.4 slip probability sweep on paired scenario seeds."""
     print(banner("PART C: SLIP PROBABILITY & REPLANNING ANALYSIS (M7.4)"))
 
-    n_scn = 4 if quick else n_scenarios
+    n_scn = 1 if quick else n_scenarios
     suite = [sc for sc in generate_scenario_suite(n_scenarios=n_scn) if sc.feasible]
-    slip_values = [0.0, 0.1, 0.2, 0.23, 0.3, 0.5]
+    slip_values = [0.0, 0.23, 0.5] if quick else [0.0, 0.1, 0.2, 0.23, 0.3, 0.5]
 
     # Precompute deterministic baseline (C*, L*) per scenario once
     baselines: Dict[int, Dict[str, Any]] = {}
@@ -66,7 +66,7 @@ def run_slip_experiment(
             twists = base["twists"]
             c_star = base["c_star"]
             l_star = base["l_star"]
-            max_steps = min(200, 4 * l_star + 20)
+            max_steps = min(90 if quick else 200, 4 * l_star + 20)
 
             env = DeliveryEnv(
                 world=world,

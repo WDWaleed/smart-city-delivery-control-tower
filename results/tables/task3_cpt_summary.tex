@@ -1,0 +1,19 @@
+% Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)
+\begin{table}[htbp]
+\centering
+\caption{Task 3 CPT Summary: counted from 6000 simulated episodes | \stampline}
+\label{tab:task3_cpt_summary}
+\begin{tabular}{lllrrrrr}
+\toprule
+variable & states & parents & configurations & rows & smoothed\_rows & sample\_count & alpha \\
+\midrule
+weather & Clear / Rain / Storm & (root) & 1 & 3 & 0 & 6000 & 1.000000 \\
+rush\_hour & OffPeak / Peak & (root) & 1 & 2 & 0 & 6000 & 1.000000 \\
+public\_event & Absent / Present & (root) & 1 & 2 & 0 & 6000 & 1.000000 \\
+driver\_fatigue & Rested / Tired & (root) & 1 & 2 & 0 & 6000 & 1.000000 \\
+congestion & Low / High & weather, rush\_hour, public\_event & 12 & 24 & 0 & 6000 & 1.000000 \\
+delay & OnTime / Delayed & congestion, weather, driver\_fatigue & 12 & 24 & 0 & 6000 & 1.000000 \\
+\bottomrule
+\end{tabular}
+
+\end{table}

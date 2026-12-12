@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Single reproduction command for the CS-370 AI OEL delivery agent (M11.1).
+"""Single reproduction command for the CS-370 AI OEL delivery agent (M11.1 / P6.1).
+
+By default this runs the nine dependency-ordered Semester Project stages
+(Task 1-4, failure analysis, and numbers export).  The earlier OEL Part A/B/D
+and ablation stages remain available through ``--only`` or ``--all``.
 
 Usage:
-    python run_all.py [--quick] [--only STAGES] [--fresh] [--workers N]
-                      [--llm-mode {replay,live}] [--set KEY=VALUE]
+    python run_all.py [--quick] [--only STAGES] [--all] [--fresh]
+                      [--workers N] [--llm-mode {replay,live}]
+                      [--set KEY=VALUE] [--inject-failure STAGE]
 """
 
 from __future__ import annotations
@@ -25,7 +30,13 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from delivery.experiments.cache import ResultCache, compute_cache_key
-from delivery.experiments.stages import STAGE_ALIASES, STAGE_SPECS, STAGES
+from delivery.experiments.stages import (
+    PROJECT_STAGES,
+    STAGE_ALIASES,
+    STAGE_SPECS,
+    STAGES,
+    SUPPLEMENTARY_STAGES,
+)
 from delivery.instance import get_canonical_instance
 from delivery.stamp import STAMP, get_results_dir, set_quick_mode
 
@@ -95,13 +106,19 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "--quick",
         action="store_true",
-        help="Run in fast quick-mode (3 scenarios, 4 games, isolated outputs under results/quick/).",
+        help="Run compact quick-mode budgets with isolated outputs under results/quick/.",
     )
     parser.add_argument(
         "--only",
         type=str,
         default="",
-        help="Comma-separated list of stages to run (e.g. partA_benchmark,partB_heuristics).",
+        help="Comma-separated list of stages to run (e.g. task2_csp,task3_risk).",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        dest="include_all",
+        help="Also run the supplementary OEL Part A/B/D and ablation stages.",
     )
     parser.add_argument(
         "--fresh",
@@ -140,7 +157,22 @@ def _extract_stage_meta(res: Any) -> Dict[str, Any]:
     if not isinstance(res, dict):
         return {}
     meta: Dict[str, Any] = {}
-    for k in ("n_scenarios", "n_success", "success_rate", "max_speedup", "provider", "model", "rows"):
+    for k in (
+        "n_scenarios",
+        "n_success",
+        "success_rate",
+        "max_speedup",
+        "provider",
+        "model",
+        "rows",
+        "n_days",
+        "n_requests",
+        "n_parcels",
+        "sample_count",
+        "model_nodes",
+        "configs",
+        "risk_route_changed",
+    ):
         if k in res and res[k] is not None:
             meta[k] = res[k]
     return meta
@@ -154,6 +186,7 @@ def run_pipeline(
     llm_mode: str = "replay",
     overrides: Optional[List[str]] = None,
     inject_failure: str = "",
+    include_all: bool = False,
 ) -> Dict[str, Any]:
     """Executes the dependency-ordered reproduction pipeline and writes MANIFEST.json."""
     overrides = overrides or []
@@ -161,11 +194,22 @@ def run_pipeline(
     try:
         print_banner()
 
-        raw_stages = [s.strip() for s in only.split(",") if s.strip()] if only else list(STAGES)
-        target_stages = [STAGE_ALIASES.get(s, s) for s in raw_stages]
-        invalid_stages = [s for s in target_stages if s not in STAGE_SPECS]
-        if invalid_stages:
-            raise ValueError(f"Unknown stages requested: {invalid_stages}. Available: {STAGES}")
+        if only:
+            raw_stages = [s.strip() for s in only.split(",") if s.strip()]
+            requested = [STAGE_ALIASES.get(s, s) for s in raw_stages]
+            invalid_stages = [s for s in requested if s not in STAGE_SPECS]
+            if invalid_stages:
+                raise ValueError(
+                    f"Unknown stages requested: {invalid_stages}. "
+                    f"Available: project={PROJECT_STAGES} supplementary={SUPPLEMENTARY_STAGES}"
+                )
+            requested_set = set(requested)
+            # Registry order is topological; preserve it regardless of --only order.
+            target_stages = [s for s in STAGE_SPECS if s in requested_set]
+        elif include_all:
+            target_stages = list(STAGE_SPECS)
+        else:
+            target_stages = list(STAGES)
 
         canonical_inst = get_canonical_instance()
         pkg_versions = get_package_versions()
@@ -188,7 +232,10 @@ def run_pipeline(
                 "workers": workers,
                 "fresh": fresh,
                 "overrides": overrides,
+                "include_supplementary": include_all,
             },
+            "stage_order": target_stages,
+            "project_stages": PROJECT_STAGES,
             "seeds": {
                 "canonical_cms_ids": canonical_inst.cms_ids,
                 "canonical_instance_id": canonical_inst.id,
@@ -299,6 +346,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             llm_mode=args.llm_mode,
             overrides=args.overrides,
             inject_failure=args.inject_failure,
+            include_all=args.include_all,
         )
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)

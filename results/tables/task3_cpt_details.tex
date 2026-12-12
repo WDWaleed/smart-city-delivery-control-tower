@@ -1,0 +1,70 @@
+% Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)
+\begin{table}[htbp]
+\centering
+\caption{Task 3 CPT Details (counts, probabilities, smoothing flags) | \stampline}
+\label{tab:task3_cpt_details}
+\begin{tabular}{llllrrr}
+\toprule
+variable & parents & parent\_config & state & count & probability & smoothed \\
+\midrule
+weather & (root) & (root) & Clear & 3341 & 0.556833 & False \\
+weather & (root) & (root) & Rain & 1757 & 0.292833 & False \\
+weather & (root) & (root) & Storm & 902 & 0.150333 & False \\
+rush\_hour & (root) & (root) & OffPeak & 3697 & 0.616167 & False \\
+rush\_hour & (root) & (root) & Peak & 2303 & 0.383833 & False \\
+public\_event & (root) & (root) & Absent & 4720 & 0.786667 & False \\
+public\_event & (root) & (root) & Present & 1280 & 0.213333 & False \\
+driver\_fatigue & (root) & (root) & Rested & 4622 & 0.770333 & False \\
+driver\_fatigue & (root) & (root) & Tired & 1378 & 0.229667 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=OffPeak | public\_event=Absent & Low & 1248 & 0.756364 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=OffPeak | public\_event=Absent & High & 402 & 0.243636 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=OffPeak | public\_event=Present & Low & 244 & 0.543430 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=OffPeak | public\_event=Present & High & 205 & 0.456570 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=Peak | public\_event=Absent & Low & 474 & 0.486154 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=Peak | public\_event=Absent & High & 501 & 0.513846 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=Peak | public\_event=Present & Low & 65 & 0.243446 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Clear | rush\_hour=Peak | public\_event=Present & High & 202 & 0.756554 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=OffPeak | public\_event=Absent & Low & 445 & 0.533573 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=OffPeak | public\_event=Absent & High & 389 & 0.466427 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=OffPeak | public\_event=Present & Low & 63 & 0.281250 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=OffPeak | public\_event=Present & High & 161 & 0.718750 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=Peak | public\_event=Absent & Low & 188 & 0.334520 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=Peak | public\_event=Absent & High & 374 & 0.665480 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=Peak | public\_event=Present & Low & 18 & 0.131387 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Rain | rush\_hour=Peak | public\_event=Present & High & 119 & 0.868613 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=OffPeak | public\_event=Absent & Low & 149 & 0.362530 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=OffPeak | public\_event=Absent & High & 262 & 0.637470 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=OffPeak | public\_event=Present & Low & 29 & 0.224806 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=OffPeak | public\_event=Present & High & 100 & 0.775194 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=Peak | public\_event=Absent & Low & 56 & 0.194444 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=Peak | public\_event=Absent & High & 232 & 0.805556 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=Peak | public\_event=Present & Low & 1 & 0.013514 & False \\
+congestion & weather, rush\_hour, public\_event & weather=Storm | rush\_hour=Peak | public\_event=Present & High & 73 & 0.986486 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Clear | driver\_fatigue=Rested & OnTime & 1391 & 0.895109 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Clear | driver\_fatigue=Rested & Delayed & 163 & 0.104891 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Clear | driver\_fatigue=Tired & OnTime & 338 & 0.708595 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Clear | driver\_fatigue=Tired & Delayed & 139 & 0.291405 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Rain | driver\_fatigue=Rested & OnTime & 452 & 0.812950 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Rain | driver\_fatigue=Rested & Delayed & 104 & 0.187050 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Rain | driver\_fatigue=Tired & OnTime & 88 & 0.556962 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Rain | driver\_fatigue=Tired & Delayed & 70 & 0.443038 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Storm | driver\_fatigue=Rested & OnTime & 130 & 0.730337 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Storm | driver\_fatigue=Rested & Delayed & 48 & 0.269663 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Storm | driver\_fatigue=Tired & OnTime & 32 & 0.561404 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=Low | weather=Storm | driver\_fatigue=Tired & Delayed & 25 & 0.438596 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Clear | driver\_fatigue=Rested & OnTime & 602 & 0.588465 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Clear | driver\_fatigue=Rested & Delayed & 421 & 0.411535 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Clear | driver\_fatigue=Tired & OnTime & 93 & 0.324042 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Clear | driver\_fatigue=Tired & Delayed & 194 & 0.675958 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Rain | driver\_fatigue=Rested & OnTime & 393 & 0.481028 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Rain | driver\_fatigue=Rested & Delayed & 424 & 0.518972 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Rain | driver\_fatigue=Tired & OnTime & 51 & 0.225664 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Rain | driver\_fatigue=Tired & Delayed & 175 & 0.774336 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Storm | driver\_fatigue=Rested & OnTime & 161 & 0.325911 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Storm | driver\_fatigue=Rested & Delayed & 333 & 0.674089 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Storm | driver\_fatigue=Tired & OnTime & 26 & 0.150289 & False \\
+delay & congestion, weather, driver\_fatigue & congestion=High | weather=Storm | driver\_fatigue=Tired & Delayed & 147 & 0.849711 & False \\
+\bottomrule
+\end{tabular}
+
+\end{table}

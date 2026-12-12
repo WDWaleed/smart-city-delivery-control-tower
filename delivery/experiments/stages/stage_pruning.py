@@ -102,8 +102,8 @@ def run_pruning_experiment(
     """Executes the M6.3 move ordering & Alpha-Beta pruning experiment."""
     print(banner("PART C: MOVE ORDERING & ALPHA-BETA PRUNING EXPERIMENT (M6.3)"))
 
-    n_pos = 30 if quick else target_positions
-    n_scn = 5 if quick else n_scenarios
+    n_pos = 12 if quick else target_positions
+    n_scn = 3 if quick else n_scenarios
     samples = _sample_positions_from_scenarios(n_scenarios=n_scn, target_positions=n_pos)
     print(f"Sampled {len(samples)} non-terminal game positions across {n_scn} scenarios.")
 

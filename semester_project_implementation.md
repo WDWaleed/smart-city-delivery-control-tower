@@ -577,12 +577,12 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P3.2 `pgmpy` Bayesian Network & exact inference (incl. explaining away)
 - [x] P3.3 From-scratch Rejection Sampling (1k vs 100k)
 - [x] P3.4 Risk-aware planning & Task 3 experiment stage — **v1.3.0**
-- [ ] P4.1 Integrated daily simulation loop & disruption rescheduler
-- [ ] P4.2 4-tool LLM dispatcher & 10-request benchmark (PA4)
-- [ ] P4.3 Integrated `C0`/`C1`/`C2` comparison — **v1.4.0**
-- [ ] P5.1 5-tab Control Tower Streamlit dashboard
-- [ ] P5.2 Manual UI verification, screenshots & live-change drills (PA5) — **v1.5.0**
-- [ ] P6.1 Complete `run_all.py`, numbers export & contract tests
+- [x] P4.1 Integrated daily simulation loop & disruption rescheduler
+- [x] P4.2 4-tool LLM dispatcher & 10-request benchmark (PA4)
+- [x] P4.3 Integrated `C0`/`C1`/`C2` comparison — **v1.4.0**
+- [x] P5.1 5-tab Control Tower Streamlit dashboard
+- [x] P5.2 Manual UI verification, screenshots & live-change drills (PA5) — **v1.5.0**
+- [x] P6.1 Complete `run_all.py`, numbers export & contract tests
 - [ ] P6.2 Pin requirements, clean-clone determinism & README — **v2.0.0-rc.1**
 - [ ] P6.3 IEEE Report (8–10 pages, LaTeX + Word) & verification (PA6)
 - [ ] P6.4 Lab 15 demo script, walkthrough, viva Q&A & release — **v2.0.0**

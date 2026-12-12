@@ -97,7 +97,7 @@ def run_final_games(
     """Runs the M7.6 50-game evaluation comparing Default vs Tuned weights."""
     print(banner("PART C: FINAL 50-GAME EVALUATION AGAINST CHASER RIVAL (M7.6)"))
 
-    target_n = 4 if quick else max(30, n_games)
+    target_n = 2 if quick else max(30, n_games)
     suite = [sc for sc in generate_scenario_suite(n_scenarios=target_n) if sc.feasible]
 
     default_weights = EvalWeights()
@@ -133,7 +133,7 @@ def run_final_games(
             twists = base["twists"]
             c_star = base["c_star"]
             l_star = base["l_star"]
-            max_steps = min(200, 4 * l_star + 20)
+            max_steps = min(120 if quick else 200, 4 * l_star + 20)
 
             env = DeliveryEnv(
                 world=world,
