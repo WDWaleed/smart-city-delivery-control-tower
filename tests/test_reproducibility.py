@@ -1,12 +1,18 @@
-"""Clean-clone and determinism reproducibility test (M11.2).
+"""Clean-clone and determinism reproducibility test (M11.2 / P6.2).
 
 Marked @pytest.mark.slow. Copies the repository to a temporary directory without
-.env, creates a fresh virtual environment, installs pinned dependencies, runs
-`python run_all.py --quick` twice, and verifies canonical non-timing outputs match.
+.env, creates a fresh virtual environment from the pinned requirements, runs the
+Semester Project quick pipeline (`python run_all.py --quick`) twice, and verifies:
+
+- canonical non-timing numbers, manifests, and table rows match between runs;
+- the nine project stages run in dependency order; and
+- quick mode never mutates tracked official tables, figures, numbers, or report
+  macros (D19/PD10 isolation).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -18,13 +24,17 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-IGNORE_DIRS = {
-    ".venv",
-    ".git",
-    ".pytest_cache",
-    "__pycache__",
-    "results",
-}
+PROJECT_STAGE_ORDER = [
+    "task1_pruning",
+    "task1_slip",
+    "task1_games",
+    "task2_csp",
+    "task3_risk",
+    "task4_dispatcher",
+    "task4_integration",
+    "failure",
+    "numbers",
+]
 
 
 def _copy_clean_repo(dst: Path) -> None:
@@ -63,14 +73,39 @@ def _strip_manifest_timing(manifest: dict) -> dict:
     return cleaned
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _strip_numbers_timing(numbers: dict) -> dict:
+    """Removes runtime/latency measurements while keeping every canonical metric."""
+    cleaned = dict(numbers)
+    cleaned.pop("timing", None)
+    return cleaned
+
+
+def _official_artifact_snapshot(clone_dir: Path) -> dict[str, str]:
+    """Hashes tracked full-mode artifacts that quick mode must never touch."""
+    snapshot: dict[str, str] = {}
+    for rel in ("results/numbers.json", "report/generated_numbers.tex"):
+        path = clone_dir / rel
+        if path.exists():
+            snapshot[rel] = _sha256(path)
+    for pattern in ("results/tables/*", "results/figures/*", "report/figures/*"):
+        for path in sorted(clone_dir.glob(pattern)):
+            if path.is_file():
+                snapshot[str(path.relative_to(clone_dir)).replace("\\", "/")] = _sha256(path)
+    return snapshot
+
+
 TIMING_ONLY_CSVS = {"stage1_world_speedup.csv", "partA_speedup.csv"}
 TIMING_COL_SUBSTRINGS = ("runtime", "duration", "latency", "time_s", "time (", "speedup", "loop_ms", "vec_ms")
 
 
-def _canonical_csv_rows(path: Path) -> list[dict[str, str]]:
+def _canonical_csv_rows(path_text: str) -> list[dict[str, str]]:
     import csv
 
-    lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if not ln.startswith("#")]
+    lines = [ln for ln in path_text.splitlines() if not ln.startswith("#")]
     reader = csv.DictReader(lines)
     rows = []
     for row in reader:
@@ -85,9 +120,10 @@ def _canonical_csv_rows(path: Path) -> list[dict[str, str]]:
 
 @pytest.mark.slow
 def test_clean_clone_quick_reproducibility(tmp_path: Path):
-    """Two clean quick runs without .env reproduce identical canonical non-timing outputs."""
+    """Two clean Semester Project quick runs reproduce identical non-timing outputs."""
     clone_dir = tmp_path / "clean_repo"
     _copy_clean_repo(clone_dir)
+    official_before = _official_artifact_snapshot(clone_dir)
 
     venv_dir = tmp_path / "clean_venv"
     uv_bin = shutil.which("uv")
@@ -138,6 +174,7 @@ def test_clean_clone_quick_reproducibility(tmp_path: Path):
         p.name: p.read_text(encoding="utf-8")
         for p in sorted((clone_dir / "results" / "quick" / "tables").glob("*.csv"))
     }
+    assert _official_artifact_snapshot(clone_dir) == official_before, "Quick run 1 mutated official artifacts"
 
     # Run 2
     subprocess.run(
@@ -154,24 +191,32 @@ def test_clean_clone_quick_reproducibility(tmp_path: Path):
         p.name: p.read_text(encoding="utf-8")
         for p in sorted((clone_dir / "results" / "quick" / "tables").glob("*.csv"))
     }
+    assert _official_artifact_snapshot(clone_dir) == official_before, "Quick run 2 mutated official artifacts"
 
-    assert run1_numbers == run2_numbers
+    # The project pipeline runs all nine stages in dependency order.
+    assert run1_manifest["run_mode"] == "quick"
+    assert run1_manifest["stage_order"] == PROJECT_STAGE_ORDER
+    assert run1_numbers["mode"] == "quick"
+    for key in (
+        "task1_pruning",
+        "task1_slip",
+        "task1_games",
+        "task2_csp",
+        "task3_risk",
+        "task4_dispatcher",
+        "task4_integration",
+        "failure_analysis",
+    ):
+        assert key in run1_numbers["completeness"]
+
+    assert _strip_numbers_timing(run1_numbers) == _strip_numbers_timing(run2_numbers)
     assert run1_manifest["stages"] == run2_manifest["stages"]
     assert run1_tables.keys() == run2_tables.keys()
 
-    # Compare non-timing CSV content directly between run1 and run2
-    import csv
+    # Compare non-timing CSV content directly between run1 and run2.
     for name in run1_tables:
         if name in TIMING_ONLY_CSVS:
             continue
-        lines1 = [ln for ln in run1_tables[name].splitlines() if not ln.startswith("#")]
-        lines2 = [ln for ln in run2_tables[name].splitlines() if not ln.startswith("#")]
-        rows1 = [
-            {k: v for k, v in r.items() if not any(tok in k.lower() for tok in TIMING_COL_SUBSTRINGS)}
-            for r in csv.DictReader(lines1)
-        ]
-        rows2 = [
-            {k: v for k, v in r.items() if not any(tok in k.lower() for tok in TIMING_COL_SUBSTRINGS)}
-            for r in csv.DictReader(lines2)
-        ]
-        assert rows1 == rows2, f"Non-deterministic non-timing CSV output in {name}"
+        assert _canonical_csv_rows(run1_tables[name]) == _canonical_csv_rows(run2_tables[name]), (
+            f"Non-deterministic non-timing CSV output in {name}"
+        )

@@ -60,6 +60,7 @@ def export_numbers(write: bool = True) -> Dict[str, Any]:
     extracted: Dict[str, Any] = {}
     provenance: Dict[str, str] = {}
     completeness: Dict[str, bool] = {}
+    timing: Dict[str, Any] = {}
 
     # ------------------------------------------------------------------
     # Task 1: Rival agent (pruning, slip replanning, final games)
@@ -145,8 +146,8 @@ def export_numbers(write: bool = True) -> Dict[str, Any]:
         extracted["task2_mc_solved_pct"] = round(float(mc["solved"].mean() * 100.0), 1) if len(mc) else 0.0
         extracted["task2_bt_mean_assignments"] = round(float(bt["assignments_tried"].mean()), 1) if len(bt) else 0.0
         extracted["task2_mc_mean_assignments"] = round(float(mc["assignments_tried"].mean()), 1) if len(mc) else 0.0
-        extracted["task2_bt_mean_runtime_s"] = round(float(bt["runtime_s"].mean()), 3) if len(bt) else 0.0
-        extracted["task2_mc_mean_runtime_s"] = round(float(mc["runtime_s"].mean()), 3) if len(mc) else 0.0
+        timing["task2_bt_mean_runtime_s"] = round(float(bt["runtime_s"].mean()), 3) if len(bt) else 0.0
+        timing["task2_mc_mean_runtime_s"] = round(float(mc["runtime_s"].mean()), 3) if len(mc) else 0.0
         extracted["task2_max_backtracks"] = int(bt["backtracks"].max()) if len(bt) else 0
         provenance["task2_csp"] = _rel(csp_path)
         completeness["task2_csp"] = n_daily >= 10 and n_stress >= 10
@@ -205,7 +206,7 @@ def export_numbers(write: bool = True) -> Dict[str, Any]:
         extracted["task4_dispatcher_withval_success_pct"] = (
             round(float(withval["passed"].mean() * 100.0), 1) if len(withval) else 0.0
         )
-        extracted["task4_dispatcher_withval_mean_latency_s"] = (
+        timing["task4_dispatcher_withval_mean_latency_s"] = (
             round(float(withval["latency_s"].mean()), 2) if len(withval) else 0.0
         )
         fail_path = tables_dir / "task4_dispatcher_failures.csv"
@@ -309,7 +310,7 @@ def export_numbers(write: bool = True) -> Dict[str, Any]:
         "provenance": provenance,
         "full": {} if quick else extracted,
         "quick": extracted if quick else {},
-        "timing": {},
+        "timing": timing,
     }
 
     if not write:

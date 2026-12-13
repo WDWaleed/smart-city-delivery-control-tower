@@ -56,8 +56,6 @@
     "task2_mc_solved_pct": 100.0,
     "task2_bt_mean_assignments": 97.0,
     "task2_mc_mean_assignments": 83.2,
-    "task2_bt_mean_runtime_s": 0.033,
-    "task2_mc_mean_runtime_s": 0.277,
     "task2_max_backtracks": 0,
     "task3_episodes": 6000,
     "task3_bn_nodes": 6,
@@ -73,7 +71,6 @@
     "task4_dispatcher_requests": 10,
     "task4_dispatcher_noval_success_pct": 50.0,
     "task4_dispatcher_withval_success_pct": 100.0,
-    "task4_dispatcher_withval_mean_latency_s": 0.3,
     "task4_dispatcher_failures": 5,
     "task4_integration_days": 20,
     "task4_integration_configs": 3,
@@ -102,5 +99,9 @@
     "m9_ablation_full_own_exp": 892.2
   },
   "quick": {},
-  "timing": {}
+  "timing": {
+    "task2_bt_mean_runtime_s": 0.024,
+    "task2_mc_mean_runtime_s": 0.203,
+    "task4_dispatcher_withval_mean_latency_s": 0.18
+  }
 }

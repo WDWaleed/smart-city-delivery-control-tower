@@ -1,5 +1,6 @@
-# CS-370 AI Open Ended Lab: Autonomous Delivery Agent
-# Requires Python >= 3.11 (tested on Python 3.12.3)
+# CS-370 AI Semester Project: Smart City Delivery Control Tower
+# Requires Python >= 3.11 (verified on Python 3.13.5, Windows 11 x86_64)
+# All runtime and test dependencies are pinned exactly; pgmpy powers Task 3 exact inference.
 # Platform notes:
 #   - Windows (PowerShell): py -3.12 -m venv .venv && .\.venv\Scripts\Activate.ps1
 #   - Linux / macOS: python3.12 -m venv .venv && source .venv/bin/activate
