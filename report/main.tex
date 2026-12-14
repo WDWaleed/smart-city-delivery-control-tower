@@ -15,7 +15,6 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[C]{\footnotesize \stampline}
 \fancyfoot[C]{\footnotesize \thepage}
 \renewcommand{\headrulewidth}{0pt}
 
@@ -23,7 +22,7 @@
 
 \begin{document}
 
-\title{Autonomous Delivery Agent Under Uncertainty, Dynamic Twists, and Adversarial Competition}
+\title{Smart City Delivery Control Tower: CSP Scheduling, Bayesian Risk, and a Validated LLM Dispatcher}
 
 \author{
 \IEEEauthorblockN{\reportauthors}
@@ -34,453 +33,473 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-We design, implement, and empirically evaluate an autonomous grid-city delivery agent operating under heterogeneous terrain costs, stochastic movement slip ($p=0.23$), dynamic environment twists (\texttt{fog\_partial\_observability}, \texttt{one\_way\_streets}, and \texttt{fragile\_parcel}), an adversarial \texttt{chaser} rival, and a natural-language Large Language Model (LLM) dispatcher. All classical search (BFS, UCS, DLS, IDS, Greedy Best-First, A*), adversarial search (Minimax, Alpha-Beta with move ordering), and simulation components are implemented from scratch in Python and NumPy without external solver libraries. Across \numPartbScenarios{} certified scenarios, our admissible \texttt{CombinedMSTHeuristic} reduces A* node expansions by $96.8\%$ compared to UCS (\numPartbOwnMeanExp{} vs.\ \numPartbUcsMeanExp{}). At depth $6$, Alpha-Beta with custom move ordering prunes \numPartcPruningDSixSavedMmPct{}\% of Minimax evaluations across \numPartcPruningPositions{} positions. Finally, pre-execution argument validation raises live LLM dispatcher success from \numPartdNovalSuccessPct{}\% to \numPartdWithvalSuccessPct{}\% across \numPartdRequests{} benchmark requests.
+Autonomous last-mile delivery couples four different decision problems: tactical evasion of a rival, fleet scheduling under hard constraints, risk-aware routing under uncertainty, and safe natural-language tasking. We present a reproducible Smart City Control Tower built on the canonical OEL city \texttt{432382d9} and its \texttt{--project} extension (4 vehicles, 60 parcels/day, 8 delivery waves, 2 charging bays, risk weight $\lambda=1.43$). Task~1 uses move-ordered Alpha-Beta search, which prunes \numTaskOnePruningDSixSavedMmPct{}\% of Minimax evaluations at depth 6 across \numTaskOnePruningPositions{} positions; \numTaskOneGamesCount{} games against the depth-6 \texttt{chaser} at slip $p=0.23$ yield \numTaskOneTunedWinPct{}\% wins, \numTaskOneTunedDrawPct{}\% draws, and \numTaskOneTunedLossPct{}\% captures. Task~2 formulates a six-constraint wave/trip CSP and solves every certified daily and stress batch with from-scratch Backtracking+MRV+Forward Checking and Min-Conflicts. Task~3 estimates a six-node Bayesian network from \numTaskThreeEpisodes{} simulated episodes, answers \numTaskThreeQueries{} exact \texttt{pgmpy} queries, demonstrates a \numTaskThreeExplainingAwayDrop{}-point explaining-away drop, and compares from-scratch rejection sampling at 1k and 100k samples (maximum absolute error \numTaskThreeMaxAbsErrorOneZeroZerok{}). Task~4 evaluates $C_0/C_1/C_2$ over \numTaskFourIntegrationDays{} paired days and a four-tool ReAct dispatcher over \numTaskFourDispatcherRequests{} requests; argument validation raises success from \numTaskFourDispatcherNovalSuccessPct{}\% to \numTaskFourDispatcherWithvalSuccessPct{}\%. Every table, figure, screenshot, and macro is generated from raw logs and carries the group stamp.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Autonomous Agent, A* Search, Admissible Heuristics, Alpha-Beta Pruning, ReAct, Stochastic Simulation
+Autonomous delivery, constraint satisfaction, Alpha-Beta pruning, Bayesian networks, rejection sampling, ReAct, reproducibility
 \end{IEEEkeywords}
 
-\section{Introduction, Instance, and Twists}
-Autonomous last-mile delivery in urban grids requires combining optimal multi-stop route planning, real-time adaptation to stochastic execution errors, tactical evasion of competing agents, and safe natural-language tasking. Following the CS-370 Open Ended Lab (OEL) specification, we generate our canonical problem instance deterministically from the group CMS IDs \texttt{513303}, \texttt{514549}, and \texttt{522356} using the unmodified instructor script \texttt{oel\_instance.py}.
+\section{Introduction}
+Urban delivery is not one problem but several interleaved ones. A courier must select a multi-stop route, adapt when motion slips, evade a competing agent, schedule a fleet against time windows and charging limits, estimate delivery risk, and accept instructions written in natural language. The CS-370 Open Ended Lab (OEL) supplied the first three building blocks: a deterministic instance generator, a planner with \texttt{plan(start, goals)} and \texttt{cost(a, b)}, and a simulator with terrain costs, dynamic twists, and a \texttt{chaser} rival. The Semester Project adds the Control Tower: a fleet CSP, a Bayesian risk model, an integrated daily simulation, and an LLM dispatcher.
 
-\subsection{Canonical Instance and Source Discrepancy (D14)}
-The generated city (\texttt{432382d9}, Fig.~\ref{fig:canonical_grid}) is a $22 \times 22$ grid ($484$ cells) with obstacle density $0.269$ ($-1$ blocked cells) and strictly positive terrain entry costs $\{3, 4, 5, 7\}$ corresponding to \texttt{road}, \texttt{grass}, \texttt{mud}, and \texttt{ford}. The depot is located at $(4, 20)$, with $5$ delivery stops at $(5,15)$, $(16,1)$, $(15,12)$, $(9,7)$, and $(6,10)$. The assigned adversary is \texttt{chaser} with search depth $6$ plies, and the simulator slip probability is $p = 0.23$.
-
-\textbf{Brief vs.\ Script Discrepancy (D14):} While the four-page assignment brief states $4$--$6$ delivery stops, the unmodified \texttt{oel\_instance.py} script samples $3$--$6$ stops (\texttt{1 + rng.integers(3, 7)} picks minus the start cell). Our codebase supports the full $3$--$6$ range without modifying the generator; our canonical instance contains $5$ stops.
-
-\subsection{Dynamic City Twists}
-Three twists modify the underlying state space, action legality, and transition model (not merely UI rendering):
-\begin{enumerate}
-    \item \texttt{fog\_partial\_observability} (assigned): Only cells within Chebyshev percept radius $\rho$ around the agent are observed; unseen cells use an optimistic minimum-cost prior in the planner's belief map, triggering replanning whenever newly revealed obstacles or higher-cost terrain invalidate the active plan (Fig.~\ref{fig:twist_fog}).
-    \item \texttt{one\_way\_streets} (assigned): A deterministic fraction of adjacent edges are restricted to one-way traversal, repaired via strongly connected component (SCC) checks so all stops remain mutually reachable from the depot (Fig.~\ref{fig:twist_oneway}).
-    \item \texttt{fragile\_parcel} (approved third twist): While the fragile parcel remains undelivered (tracked via the delivered bitmask), entering \texttt{mud} or \texttt{ford} cells is illegal, with the fragile destination cell exempted if needed to preserve solvability (Fig.~\ref{fig:twist_fragile}).
-\end{enumerate}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{canonical_grid.png}
-    \caption{Canonical $22 \times 22$ grid instance (\texttt{432382d9}) with depot, 5 stops, and terrain costs. | \stampline}
-    \label{fig:canonical_grid}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{twist_one_way.png}
-    \caption{Assigned \texttt{one\_way\_streets} directed edge mask on the canonical grid. | \stampline}
-    \label{fig:twist_oneway}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{twist_fog.png}
-    \caption{Assigned \texttt{fog\_partial\_observability} percept radius and belief-map separation. | \stampline}
-    \label{fig:twist_fog}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{twist_fragile.png}
-    \caption{Approved third twist \texttt{fragile\_parcel} restricting \texttt{mud}/\texttt{ford} traversal until delivery. | \stampline}
-    \label{fig:twist_fragile}
-\end{figure}
-
-\section{Part A: World Model and Agent Formalisation}
-\subsection{PEAS and Environment Classification}
-Tables~\ref{tab:peas} and~\ref{tab:env_class} formalise the PEAS description and six-dimension environment classification incorporating the assigned twists. Under the full problem, the agent operates in a partially observable, stochastic, sequential, semi-dynamic/multi-agent, discrete world.
+\subsection{Canonical Instance and Project Extension}
+The city is generated by the unmodified \texttt{oel\_instance.py} from the three OEL CMS IDs \texttt{513303}, \texttt{514549}, and \texttt{522356}. It is a $22\times22$ grid (484 cells) with strictly positive terrain costs $\{3,4,5,7\}$ for road, grass, mud, and ford, depot $(4,20)$, five delivery stops, a \texttt{chaser} rival at depth 6, slip probability $p=0.23$, and the twists \texttt{fog\_partial\_observability} and \texttt{one\_way\_streets}. Adding \texttt{--project} prints the unchanged OEL instance plus a \texttt{project\_extension} block. Table~\ref{tab:project} lists the extension used by Tasks 2--4.
 
 \begin{table}[t]
-    \centering
-    \caption{PEAS Formulation Including Assigned Twists. | \stampline}
-    \label{tab:peas}
-    \scriptsize
-    \begin{tabular}{@{}p{1.6cm}p{6.5cm}@{}}
-        \toprule
-        \textbf{Component} & \textbf{Specification} \\
-        \midrule
-        Performance & Deliver all 5 parcels, minimise total terrain cost, avoid capture/theft ($C \le \kappa C^*$). \\
-        Environment & $22\times 22$ grid, terrain $\{3,4,5,7\}$, walls ($-1$), one-way edges, fog radius $\rho$, \texttt{chaser} rival. \\
-        Actuators & Cardinal moves $\{N, E, S, W\}$ (subject to slip $p=0.23$) and \texttt{WAIT} in game mode. \\
-        Sensors & Agent/rival coordinates, delivered bitmask, local percept grid within radius $\rho$. \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Canonical Project Extension Generated by \texttt{oel\_instance.py --project}. | \stampline}
+\label{tab:project}
+\scriptsize
+\begin{tabular}{@{}p{2.8cm}p{4.6cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Value on Instance \texttt{432382d9}} \\
+\midrule
+OEL city & $22\times22$, depot $(4,20)$, 5 stops, \texttt{chaser} depth 6, $p=0.23$ \\
+Fleet & 4 vehicles, capacity 4, capabilities standard, cold\_chain, hazmat \\
+Parcels & 60 per day; 134 in the stress batch \\
+Horizon & 8 delivery waves, 2 charging bays, window width from project file \\
+Risk model & $\lambda=1.43$; extra causes \texttt{public\_event} and \texttt{driver\_fatigue} \\
+Disruptions & Road closure (slot 3), rush parcel (slot 4), breakdown (slot 6) \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\begin{table}[t]
-    \centering
-    \caption{Environment Classification Across Six Standard Dimensions. | \stampline}
-    \label{tab:env_class}
-    \scriptsize
-    \begin{tabular}{@{}p{2.1cm}p{2.0cm}p{3.8cm}@{}}
-        \toprule
-        \textbf{Dimension} & \textbf{Classification} & \textbf{Twist / World Justification} \\
-        \midrule
-        Observability & Partially Observable & Fog radius $\rho$ hides distant cells. \\
-        Determinism & Stochastic & Simulator slip ($p=0.23$) deflects moves. \\
-        Episodic/Seq. & Sequential & Parcel mask and fragile/one-way rules couple steps. \\
-        Static/Dynamic & Semi-Dynamic & Static terrain; rival moves on alternating plies. \\
-        Discrete/Cont. & Discrete & Finite grid cells, discrete actions, integer costs. \\
-        Single/Multi & Multi-Agent & Single-agent in Part B; \texttt{chaser} rival in Part C. \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-\subsection{Agent Type and Simple Reflex Failure}
-Our courier is a \textbf{utility-based agent}: it minimises cumulative terrain entry cost in Part B and trades off route progress against rival capture risk in Part C. A simple reflex agent fails because it lacks memory of visited cells and delivered stops, becoming trapped in wall concavities and local cost minima (Fig.~\ref{fig:reflex_fail}). Across \numPartaReflexScenarios{} certified scenarios, the simple reflex baseline succeeded in only \numPartaReflexSuccesses/\numPartaReflexScenarios{} (\numPartaReflexSuccessPct{}\%, 95\% Wilson CI $[0.6\%, 16.7\%]$).
+Fig.~\ref{fig:city} renders the generated grid with the five stops and the active twists. Terrain is strictly positive, so every finite route has a well-defined cost and A* remains admissible. The twists change the problem semantics rather than only the visuals: fog hides part of the grid, one-way streets make the cost matrix asymmetric, and the CSP enforces a fragile-parcel corridor rule for any batch that contains fragile parcels.
 
 \begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partA_reflex_failure.png}
-    \caption{Simple reflex agent oscillating in a wall concavity without search memory. | \stampline}
-    \label{fig:reflex_fail}
+\centering
+\includegraphics[width=0.88\columnwidth]{canonical_grid.png}
+\caption{Canonical $22\times22$ OEL city \texttt{432382d9}: depot, five delivery stops, terrain costs, and active twists. | \stampline}
+\label{fig:city}
 \end{figure}
 
-\subsection{NumPy Vectorisation Benchmark}
-We implemented cost-map construction and neighbour-legality checks using vectorised NumPy array slicing and compared against a pure-Python nested-loop reference across grid sizes $N \in \{20, 22, 30, 200, 1000\}$ (Table~\ref{tab:speedup}, Fig.~\ref{fig:speedup}). Vectorisation eliminates interpreter loop overhead, achieving a $9.95\times$ speedup at $N=1000$ ($10^6$ cells: $3701.0$\,ms loop vs.\ $372.1$\,ms vectorised).
+\subsection{OEL API Reuse and Contributions}
+Tasks 2--4 call the same public API as the OEL report: \texttt{delivery.api.plan(start, goals, cost\_map=...)} wraps the A* planner, and \texttt{cost(a, b)} returns the directed, twist-aware edge cost \cite{hart1968astar}. The CSP caches a pairwise cost matrix from this call; the risk overlay passes a scaled cost map into \texttt{plan}; the integrated loop reuses the planner for every rescheduled day. This keeps one source of truth for obstacles, one-way streets, fog, and fragile-parcel legality.
 
-\begin{table}[t]
-    \centering
-    \caption{Pure-Python Loop vs.\ NumPy Vectorised Cost-Map Runtime. | \stampline}
-    \label{tab:speedup}
-    \scriptsize
-    \begin{tabular}{@{}rrrrr@{}}
-        \toprule
-        $N$ & Cells & Loop Mean (ms) & Vec Mean (ms) & Speedup \\
-        \midrule
-        20   & 400       & 1.626    & 0.308   & $5.28\times$ \\
-        22   & 484       & 0.708    & 0.308   & $2.30\times$ \\
-        30   & 900       & 1.214    & 0.381   & $3.18\times$ \\
-        200  & 40,000    & 88.341   & 11.592  & $7.62\times$ \\
-        1000 & 1,000,000 & 3701.035 & 372.060 & $9.95\times$ \\
-        \bottomrule
-    \end{tabular}
-\end{table}
+The contributions are: (1) a nine-stage, stamped reproduction pipeline with isolated quick mode; (2) a controlled Alpha-Beta study with a four-feature evaluation and a 50-game result; (3) a six-rule wave/trip CSP with two from-scratch solvers and a feasibility certificate; (4) a six-node Bayesian network with exact inference, explaining away, from-scratch rejection sampling, and a risk-aware route demonstration; (5) a paired $C_0/C_1/C_2$ evaluation and a validated four-tool LLM dispatcher; and (6) an open test suite, a five-tab Control Tower UI, and a clean-clone determinism test.
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partA_speedup.png}
-    \caption{Vectorised NumPy vs.\ pure-Python loop runtime scaling across $N=20..1000$. | \stampline}
-    \label{fig:speedup}
-\end{figure}
+\subsection{Related Work}
+The individual ingredients are classical. Best-first search with an admissible heuristic goes back to A* \cite{hart1968astar}, and Alpha-Beta pruning to Knuth and Moore \cite{knuth1975alphabeta}; Russell and Norvig synthesize the agent, search, and probabilistic-reasoning material \cite{russell2020aima}. Constraint satisfaction with backtracking, forward checking, and minimum-remaining-values is the standard exact approach; Min-Conflicts adds a local-repair alternative that trades completeness for scalable move-based search \cite{minton1992minconflicts}. Bayesian networks provide the language for the risk model, variable elimination provides exact inference, and pgmpy provides a tested implementation of both \cite{koller2009pgm,ankan2015pgmpy}. ReAct supplies the reasoning-acting loop for tool-using language models \cite{yao2023react}.
 
-\section{Part B: Multi-Stop Route Planning}
-\subsection{Search Formulation and Algorithms}
-We formulate multi-stop delivery as a single deterministic search problem with hashable state $s = (p, \text{mask}, \text{extra})$, where $p = r \cdot n + c$ is the flat cell index, $\text{mask} \in [0, 2^K - 1]$ is the delivered-stop bitmask, and $\text{extra}$ holds twist-specific state variables. Entering a stop cell automatically sets its bit in $\text{mask}$. All edge costs are finite and strictly positive ($c(s,a,s') > 0$). We implemented BFS, UCS, DLS, IDS, Greedy Best-First, and A* from scratch \cite{russell2020aima,hart1968astar,korf1985ida}, with deterministic action ordering $(N, E, S, W)$.
+What distinguishes this project is not a new algorithm but the integration and the evidence. The same OEL planner and cost function are reused across a CSP, a Bayesian risk overlay, an integrated daily simulator, and an LLM dispatcher. Each task has a reproducible experiment stage, a stamped artifact, and an explicit statistical protocol: Wilson intervals for rates, paired confidence intervals for $C_0/C_1/C_2$, a strict inequality test for explaining away, and a two-run clean-clone test for determinism. We also report negative or inconclusive results rather than selecting only the favourable ones: the tuned game weights do not improve the final win rate, and the integrated configurations are not statistically distinguishable on 20 days. This makes the report a record of what the system actually does, which is the relevant standard for a reproducibility milestone.
 
-\subsection{Custom Heuristic and Admissibility Proof}
-To solve multi-stop routing efficiently under \texttt{one\_way\_streets} and obstacles, we designed \texttt{CombinedMSTHeuristic}:
+\subsection{Report Organization}
+Section~II evaluates the rival agent, Section~III the fleet CSP, Section~IV the Bayesian risk model, and Section~V the integrated Control Tower and dispatcher. Section~VI documents the dashboard, the reproduction pipeline, and the cross-stage failure analysis. Section~VII states limitations and the ethics discussion, and Section~VIII concludes.
+
+\section{Task 1: Rival Agent}
+\subsection{Reduced Game and Evaluation}
+The game is played on a local Chebyshev window of radius $r=4$ around the courier. A state contains the courier and rival cells, the delivered-stop bitmask, and the step count. Actions are $\{N,E,S,W,\text{WAIT}\}$; the rival moves on alternating plies up to depth 6. Terminal precedence is capture first (loss), then all stops delivered with cost $C\le\kappa C^*$ (win, $\kappa=1.5$) or $C>\kappa C^*$ (draw), then the step cap $T_{\max}=4L^*+20$ (draw):
 \begin{equation}
-    h_{\text{own}}(s) = \max\bigl(h_{\text{MST}}(s),\, h_{B2}(s)\bigr),
+U(s)=
+\begin{cases}
+-1, & \text{capture},\\
++1, & \text{all stops delivered and } C\le\kappa C^*,\\
+0, & \text{otherwise}.
+\end{cases}
 \end{equation}
-where $h_{B2}(s) = \max_{i \in U} d_{\text{dir}}(p, u_i)$ is the maximum reverse-Dijkstra directed distance from position $p$ to any undelivered stop $u_i \in U$ on the relaxed graph (ignoring fragile/resource restrictions while respecting walls and one-way edges). For $h_{\text{MST}}(s)$, we construct a Minimum Spanning Tree over $\{p\} \cup U$ using symmetric lower-bound edge weights $w(u,v) = \min\bigl(d_{\text{dir}}(u,v), d_{\text{dir}}(v,u)\bigr)$.
-
-\textbf{Admissibility Proof:} Any valid remaining tour $\pi^*$ from $p$ visiting all $u \in U$ induces a connected spanning subgraph on $\{p\} \cup U$ whose directed path costs satisfy $c_{\text{dir}}(u,v) \ge d_{\text{dir}}(u,v) \ge w(u,v)$. Deleting one edge from a spanning tour yields a spanning tree of weight at most $\text{cost}(\pi^*)$; since Prim's algorithm finds the minimum-weight spanning tree, $h_{\text{MST}}(s) \le h^*(s)$. Likewise, $h_{B2}(s) \le h^*(s)$ because every stop $u_i \in U$ must be reached. Since both terms lower-bound $h^*(s)$, their maximum $h_{\text{own}}(s)$ is admissible. Empirical consistency checks across sampled transitions confirmed zero monotonicity violations.
-
-\subsection{Empirical Search Comparison}
-Table~\ref{tab:six_algos} and Fig.~\ref{fig:six_algos} report the six-algorithm benchmark across \numPartbScenarios{} certified scenarios (limits: $2\times 10^6$ expansions, $60$\,s). BFS minimises move count ($71.9$ moves, suboptimal cost $253.73$), whereas UCS and A* find cost-optimal routes (\numPartbOwnMeanCost{}). DLS ($d=10$, $d=25$) and IDS fail on 5-stop instances due to depth cutoff or node/time limits. Compared against baselines (Table~\ref{tab:heuristics}, Fig.~\ref{fig:heuristics}), A* with $h_{\text{own}}$ expands \numPartbOwnMeanExp{} nodes versus \numPartbBTwoMeanExp{} for B2 (Max Relaxed), $9235.2$ for B1 (Manhattan), and \numPartbUcsMeanExp{} for UCS. Fig.~\ref{fig:plan_own} illustrates the resulting optimal A* route on the canonical grid.
-
-\begin{table}[t]
-    \centering
-    \caption{Six-Algorithm Comparison Across \numPartbScenarios{} Certified Scenarios. | \stampline}
-    \label{tab:six_algos}
-    \scriptsize
-    \begin{tabular}{@{}lrrrr@{}}
-        \toprule
-        Algorithm & Solved & Expansions (Mean) & Cost & Peak Stored \\
-        \midrule
-        BFS                 & 30/30 & 11977.6 & 253.73 & 12665.6 \\
-        UCS                 & 30/30 & \numPartbUcsMeanExp{} & \numPartbOwnMeanCost{} & 13140.0 \\
-        DLS ($d=10$)        & 0/30  & CUTOFF  & DNF    & 20.0 \\
-        DLS ($d=25$)        & 0/30  & NODELIMIT & DNF  & 50.0 \\
-        IDS                 & 0/30  & NODELIMIT/TIMEOUT & DNF & 34.1 \\
-        Greedy ($h_{\text{own}}$) & 30/30 & 133.7 & 273.27 & 272.5 \\
-        A* ($h_{\text{own}}$)     & 30/30 & \numPartbOwnMeanExp{} & \numPartbOwnMeanCost{} & 658.5 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
+Non-terminal states use four features: delivered-stop progress $\phi_{\text{prog}}$, negative remaining relaxed MST distance $\phi_{\text{MST}}$, a reverse-BFS rival-distance safety margin $\phi_{\text{safe}}$, and a local terrain penalty $\phi_{\text{cost}}$. The linear evaluation is
+\begin{equation}
+E(s)=w_1\phi_{\text{prog}}-w_2\phi_{\text{MST}}+w_3\phi_{\text{safe}}-w_4\phi_{\text{cost}}.
+\end{equation}
+We compare plain Minimax with Alpha-Beta \cite{knuth1975alphabeta} using three orderings: natural, random, and \emph{own}, which tries delivery progress and safe moves first. The depth-6 result is summarized in Table~\ref{tab:pruning}; Fig.~\ref{fig:pruning} shows the full curves across depths 2--6.
 
 \begin{table}[t]
-    \centering
-    \caption{Heuristic Comparison on A* Across \numPartbScenarios{} Scenarios. | \stampline}
-    \label{tab:heuristics}
-    \scriptsize
-    \begin{tabular}{@{}lrrrr@{}}
-        \toprule
-        Heuristic & Solved & Expansions (95\% CI) & Time (s) & Cost \\
-        \midrule
-        UCS ($h=0$)      & 30/30 & \numPartbUcsMeanExp{} [7228.2, 17371.0] & 0.579 & \numPartbOwnMeanCost{} \\
-        B1 (Manhattan)   & 30/30 & 9235.2 [4952.7, 13517.8]  & 0.481 & 218.43 \\
-        B2 (Max Directed)& 30/30 & \numPartbBTwoMeanExp{} [1505.5, 5194.3]   & 0.224 & \numPartbOwnMeanCost{} \\
-        Own (Combined)   & 30/30 & \numPartbOwnMeanExp{} [246.3, 528.6]      & 0.059 & \numPartbOwnMeanCost{} \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Minimax vs.\ Move-Ordered Alpha-Beta Evaluations Across \numTaskOnePruningPositions{} Non-Terminal Positions. | \stampline}
+\label{tab:pruning}
+\scriptsize
+\begin{tabular}{@{}rlrrr@{}}
+\toprule
+Depth & Ordering & Minimax & Alpha-Beta [95\% CI] & Saved \\
+\midrule
+2 & own & 14.1 & 7.6 [7.3, 8.0] & 42.4\% \\
+3 & own & 54.9 & 18.6 [17.6, 19.6] & 62.6\% \\
+4 & own & 216.7 & 31.7 [29.9, 33.5] & 81.4\% \\
+5 & own & 609.8 & 79.7 [73.9, 85.6] & 84.1\% \\
+6 & natural & 2293.8 & 481.3 [418.5, 544.2] & 80.2\% \\
+6 & own & 2293.8 & \numTaskOnePruningDSixOwnEvals{} [126.5, 148.3] & \numTaskOnePruningDSixSavedMmPct{}\% \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partB_heuristics_comparison.png}
-    \caption{Node expansions and runtime across UCS, B1, B2, and \texttt{CombinedMSTHeuristic}. | \stampline}
-    \label{fig:heuristics}
+\centering
+\includegraphics[width=0.94\columnwidth]{partC_pruning_curves.png}
+\caption{Alpha-Beta evaluation savings versus Minimax across depths 2--6 and three orderings. | \stampline}
+\label{fig:pruning}
 \end{figure}
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partB_six_algorithms_comparison.png}
-    \caption{Six-algorithm comparison on solved ratio, expansions, and solution cost. | \stampline}
-    \label{fig:six_algos}
-\end{figure}
+The own ordering reduces depth-6 evaluations from 2293.8 to \numTaskOnePruningDSixOwnEvals{}, a \numTaskOnePruningDSixSavedMmPct{}\% reduction versus Minimax and 44.6\% versus natural-order Alpha-Beta. The value returned by Alpha-Beta matched Minimax on every sampled position; pruning changes cost, not the minimax value.
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{plan_astar_own.png}
-    \caption{Optimal A* (\texttt{own}) delivery route on the canonical instance ($C=268.0$). | \stampline}
-    \label{fig:plan_own}
-\end{figure}
-
-\subsection{Inadmissible Variant and Stored-Node Budget}
-Using Weighted A* ($f = g + w \cdot h_{\text{own}}$) with $w > 1$ trades optimality for speed (Table~\ref{tab:inadmissible}): at $w=3.0$, node expansions drop by $40.6\%$ ($186.0$ vs.\ $387.4$) at the cost of a $5.68\%$ mean suboptimality gap (cost $230.23$ vs.\ $218.07$). Fig.~\ref{fig:inadmissible_showcase} shows a generated scenario where Weighted A* returns a suboptimal route. Under a tight stored-record budget of $25$ records (Table~\ref{tab:ids_budget}, Fig.~\ref{fig:ids_scaling}), BFS, UCS, and A* all fail ($0/5$) due to frontier/explored storage, whereas IDS with path-cycle avoidance solves $5/5$ using only $20.0$ peak stored records ($3.7$\,KB via \texttt{tracemalloc}). Path-cycle avoidance reduces IDS expansions from $6379$ to $898$ on the cycle ablation fixture.
+\subsection{Slip Dynamics and Replanning}
+Both lookahead algorithms assume deterministic transitions, while the simulator applies slip $p$ to each move. The hybrid agent therefore pairs depth-6 Alpha-Beta tactics with global A* planning and replans after every realised slip or rival divergence. Table~\ref{tab:slip} and Fig.~\ref{fig:slip} report a paired sweep over 15 scenarios and $p\in\{0,0.1,0.2,0.23,0.3,0.5\}$. At the instance value $p=0.23$, the win rate is \numTaskOneSlipInstanceWinPct{}\%, the capture rate is 80.0\%, the mean number of realised slips is 14.5, and the agent replans \numTaskOneSlipInstanceReplansPerHundred{} times per 100 moves. At $p=0.5$ the win rate falls to 6.7\% and replanning rises to 66.2 per 100 moves.
 
 \begin{table}[t]
-    \centering
-    \caption{Weighted A* Inadmissible Suboptimality Gap (30 Scenarios). | \stampline}
-    \label{tab:inadmissible}
-    \scriptsize
-    \begin{tabular}{@{}rrrrr@{}}
-        \toprule
-        Weight $w$ & Expansions & Runtime (ms) & Mean Cost & Subopt.\ Gap \\
-        \midrule
-        1.0 (Optimal) & 387.4 & 23.21 & 218.07 & 0.00\% \\
-        1.2           & 257.7 & 15.43 & 218.57 & 0.25\% \\
-        1.5           & 232.5 & 14.74 & 219.77 & 0.84\% \\
-        2.0           & 213.8 & 12.62 & 223.73 & 2.61\% \\
-        3.0           & 186.0 & 11.33 & 230.23 & 5.68\% \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-\begin{table}[t]
-    \centering
-    \caption{IDS vs.\ Graph Search Under a 25-Record Stored Budget. | \stampline}
-    \label{tab:ids_budget}
-    \scriptsize
-    \begin{tabular}{@{}lrrrr@{}}
-        \toprule
-        Algorithm (Budget=25) & Solved & Peak Stored & Peak Mem (KB) & Expansions \\
-        \midrule
-        BFS      & 0/5 & 26.2 & 5.0 & DNF \\
-        UCS      & 0/5 & 26.6 & 2.4 & DNF \\
-        A* (Own) & 0/5 & 28.0 & 3.6 & DNF \\
-        IDS      & 5/5 & 20.0 & 3.7 & 3212.4 \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Stochastic Slip Sweep Across \numTaskOneSlipScenarios{} Paired Scenarios. | \stampline}
+\label{tab:slip}
+\scriptsize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Slip $p$ & Win Rate [95\% CI] & Capture & Replans/100 & Cost \\
+\midrule
+0.00 & 26.7\% [10.9, 52.0] & 60.0\% & 52.9 & 336.3 \\
+0.10 & 20.0\% [7.0, 45.2] & 73.3\% & 41.8 & 246.6 \\
+0.20 & 13.3\% [3.7, 37.9] & 80.0\% & 46.8 & 250.7 \\
+0.23 & \numTaskOneSlipInstanceWinPct{}\% [3.7, 37.9] & 80.0\% & \numTaskOneSlipInstanceReplansPerHundred{} & 251.5 \\
+0.30 & 13.3\% [3.7, 37.9] & 80.0\% & 51.2 & 242.3 \\
+0.50 & 6.7\% [1.2, 29.8] & 73.3\% & 66.2 & 321.2 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partB_inadmissible_suboptimal_showcase.png}
-    \caption{Suboptimal route returned by Weighted A* ($w > 1$) vs.\ optimal A*. | \stampline}
-    \label{fig:inadmissible_showcase}
+\centering
+\includegraphics[width=0.94\columnwidth]{partC_slip_analysis.png}
+\caption{Impact of slip probability on win rate, capture rate, and replan frequency. | \stampline}
+\label{fig:slip}
 \end{figure}
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partB_ids_scaling_curves.png}
-    \caption{IDS vs.\ A*/UCS/BFS under stored-record budget constraints. | \stampline}
-    \label{fig:ids_scaling}
-\end{figure}
+Realised cost is not monotone in $p$: at $p=0.23$ the mean extra cost versus $p=0$ is \numTaskOneSlipInstanceExtraCost{}. This is an early-termination artefact, not evidence that slip helps. Captured episodes stop before the expensive remaining tour, so their realised cost is lower; the paired win rate is the meaningful outcome. We report both and do not claim a causal cost benefit.
 
-\section{Part C: Adversarial Rival and Stochastic Execution}
-\subsection{Reduced Game and Alpha-Beta Pruning}
-We model the interaction against the \texttt{chaser} rival on a reduced local square window of Chebyshev radius $r=4$ around the courier, with action set $\{N, E, S, W, \text{WAIT}\}$ and alternating plies up to depth $6$. Terminal precedence evaluates capture first (Loss), then all-stops delivered with $C \le \kappa C^*$ ($\kappa=1.5$, Win) or $C > \kappa C^*$ (Draw), then step cap $T_{\max} = 4L^* + 20$ (Draw).
-
-Across \numPartcPruningPositions{} non-terminal game positions sampled from 30 scenarios (Table~\ref{tab:pruning}, Fig.~\ref{fig:pruning}), Alpha-Beta \cite{knuth1975alphabeta} with our custom move ordering (prioritising delivery-progress and safe moves) produces zero value mismatches against Minimax while cutting depth-6 evaluations from $2293.8$ to \numPartcPruningDSixOwnEvals{}—a \numPartcPruningDSixSavedMmPct{}\% reduction versus Minimax and $44.6\%$ versus natural-order Alpha-Beta.
+\subsection{Evaluation Tuning and 50-Game Result}
+We grid-searched five weights over eight candidate vectors on tuning seeds that are disjoint from the evaluation games. On those seeds the default vector wins 37.5\% of games at mean cost 300.0, while \emph{route-heavy} (delivered 350, remaining $-380$, rival 130, mobility 50, margin 40) wins 50.0\% at 271.4 and is therefore selected. Table~\ref{tab:games} reports the final \numTaskOneGamesCount{}-game evaluation at $p=0.23$. The two configurations are indistinguishable: both achieve \numTaskOneTunedWinPct{}\% wins, \numTaskOneTunedDrawPct{}\% draws, and \numTaskOneTunedLossPct{}\% captures. The tuned weights move mean cost from \numTaskOneDefaultMeanCost{} to \numTaskOneTunedMeanCost{} and replans from 30.1 to 30.8, i.e.\ slightly worse. Fig.~\ref{fig:tuning} shows why the sweep is misleading: tuning seeds contain shorter episodes in which route progress dominates, while the depth-6 chaser punishes the reduced rival weight in full games. This negative transfer is a genuine finding, not a hidden failure; the evaluation protocol deliberately keeps the tuning and evaluation seeds disjoint, so a favourable tuning number cannot leak into the reported result.
 
 \begin{table}[t]
-    \centering
-    \caption{Minimax vs.\ Alpha-Beta Evaluations Across \numPartcPruningPositions{} Positions. | \stampline}
-    \label{tab:pruning}
-    \scriptsize
-    \begin{tabular}{@{}rlrrr@{}}
-        \toprule
-        Depth & Ordering & Minimax & Alpha-Beta (95\% CI) & Saved vs.\ MM \\
-        \midrule
-        2 & own & 14.1   & 7.6 [7.3, 8.0]       & 42.4\% \\
-        3 & own & 54.9   & 18.6 [17.6, 19.6]    & 62.6\% \\
-        4 & own & 216.7  & 31.7 [29.9, 33.5]    & 81.4\% \\
-        5 & own & 609.8  & 79.7 [73.9, 85.6]    & 84.1\% \\
-        6 & natural & 2293.8 & 481.3 [418.5, 544.2] & 80.2\% \\
-        6 & own & 2293.8 & \numPartcPruningDSixOwnEvals{} [126.5, 148.3] & \numPartcPruningDSixSavedMmPct{}\% \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Final \numTaskOneGamesCount{}-Game Evaluation Against the Depth-6 \texttt{chaser} at $p=0.23$. | \stampline}
+\label{tab:games}
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Config & Win [95\% CI] & Draw & Loss & Mean Cost & Replans \\
+\midrule
+Default & \numTaskOneTunedWinPct{}\% [2.1, 16.2] & \numTaskOneTunedDrawPct{}\% & \numTaskOneTunedLossPct{}\% & \numTaskOneDefaultMeanCost{} & 30.1 \\
+Tuned & \numTaskOneTunedWinPct{}\% [2.1, 16.2] & \numTaskOneTunedDrawPct{}\% & \numTaskOneTunedLossPct{}\% & \numTaskOneTunedMeanCost{} & 30.8 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partC_pruning_curves.png}
-    \caption{Alpha-Beta evaluation savings vs.\ Minimax across depths $2$--$6$. | \stampline}
-    \label{fig:pruning}
+\centering
+\includegraphics[width=0.94\columnwidth]{partC_tuning_comparison.png}
+\caption{Weight-tuning sweep on disjoint seeds: win rate and mean cost for eight candidate vectors. Route-heavy wins the tuning sweep but not the 50-game evaluation. | \stampline}
+\label{fig:tuning}
 \end{figure}
 
-\subsection{Slip Dynamics and Deterministic Model Mismatch}
-Our hybrid agent pairs global A* planning with local depth-6 Alpha-Beta tactical lookahead, replanning after every realised slip or rival divergence. Both A* and Alpha-Beta assume deterministic transitions, whereas the simulator applies slip $p$. Table~\ref{tab:slip} and Fig.~\ref{fig:slip} show a paired 15-scenario sweep across $p \in \{0.0, 0.1, 0.2, 0.23, 0.3, 0.5\}$: at $p=0.5$, win rate drops from $26.7\%$ to $6.7\%$ and replan frequency climbs to $66.2$ replans per 100 moves.
+\section{Task 2: Fleet Scheduling as a CSP}
+\subsection{Wave/Trip Model and Feasibility}
+A parcel is a tuple of destination, class, and delivery window. A trip is identified by $(vehicle, wave, trip\_index)$; a vehicle-wave may contain at most two trips, each carrying at most four parcels. The naive model that assigns one parcel per $(vehicle,wave)$ has only $4\times8=32$ slots for 60 daily parcels, and the stress batch has 134 parcels against the 128 parcel positions of a four-vehicle, eight-wave, capacity-four fleet. We therefore solve the wave/trip model, which is the documented Option~A interpretation, and certify every generated batch before solving.
+
+Directed travel uses \texttt{cost(a, b)} and honours one-way streets and the active twists. The per-vehicle-wave budget $B$ is calibrated from the city, not from a seed: 200 deterministic eight-stop nearest-neighbour tours give $B=\lceil p95/10\rceil\cdot10=460.0$ on this instance. The daily certificate uses 16 trips and a maximum wave cost of 273; the stress certificate uses 35 trips over 30 vehicle-waves, a maximum wave cost of 412, and five charging events, never more than two in one wave. The six rules are listed in Table~\ref{tab:csp_rules}.
 
 \begin{table}[t]
-    \centering
-    \caption{Stochastic Slip Sweep Across 15 Paired Scenarios. | \stampline}
-    \label{tab:slip}
-    \scriptsize
-    \begin{tabular}{@{}rrrrr@{}}
-        \toprule
-        Slip $p$ & Win Rate (95\% CI) & Capture Rate & Replans/100 & Mean Cost \\
-        \midrule
-        0.00 & 26.7\% [10.9, 52.0] & 60.0\% & 52.9 & 336.3 \\
-        0.10 & 20.0\% [7.0, 45.2]  & 73.3\% & 41.8 & 246.6 \\
-        0.20 & 13.3\% [3.7, 37.9]  & 80.0\% & 46.8 & 250.7 \\
-        0.23 & 13.3\% [3.7, 37.9]  & 80.0\% & 49.0 & 251.5 \\
-        0.30 & 13.3\% [3.7, 37.9]  & 80.0\% & 51.2 & 242.3 \\
-        0.50 & 6.7\% [1.2, 29.8]   & 73.3\% & 66.2 & 321.2 \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Six CSP Constraints Implemented and Validated for Every Schedule. | \stampline}
+\label{tab:csp_rules}
+\scriptsize
+\begin{tabular}{@{}p{0.55cm}p{2.9cm}p{3.8cm}@{}}
+\toprule
+Rule & Requirement & Implementation \\
+\midrule
+(a) & Window & $trip.wave\in[window_{start},window_{end}]$; checked in domain construction and validation. \\
+(b) & Capability & Parcel class must be in the vehicle's capability set. \\
+(c) & Capacity & At most 4 parcels per trip; at most two trips per vehicle-wave. \\
+(d) & Travel budget & Every trip has a finite directed route; the sum over a vehicle-wave is at most $B=460$. \\
+(e) & Charging bays & At most two vehicles perform a two-trip wave in the same wave; charging events are counted per wave. \\
+(f) & Twist rule & Directed \texttt{cost} for one-way and fog; fragile parcels cannot use mud/ford-only corridors. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{From-Scratch Solvers}
+Backtracking+MRV+Forward Checking chooses the unassigned parcel with the fewest remaining trips, breaks ties by parcel ID, and orders values by existing-trip preference, fill level, wave utilisation, and slot/vehicle/index. Forward checking removes full trips and blocks a second trip when the wave's charging budget is saturated; domains are restored on backtrack. The search is complete: \textsc{unsolvable} means the finite domain was exhausted, and \textsc{timeout} means a caller budget was hit.
+
+Min-Conflicts initialises a complete assignment with a seeded least-loaded greedy pass, then moves a conflicted parcel to the trip with the smallest local conflict delta, using random-walk noise, sideways moves, and restarts. Time windows, class capability, and fragile reachability are enforced by the domains and therefore cannot become conflicts. A zero-conflict state is revalidated before it is reported as \textsc{solved}, so a solver bug cannot silently produce an invalid schedule. Both solvers are implemented from scratch with Python data structures and explicit \texttt{numpy.random.Generator} streams; no external CSP library is used.
+
+\subsection{Results and Crossover}
+Table~\ref{tab:csp_results} reports 10 daily and 10 stress instances. All 40 solver runs solve their instance with zero final conflicts. Exact search assigns each parcel once on the certified batches: 60 assignments for 60 daily parcels and 134 for 134 stress parcels, with zero backtracks. Min-Conflicts uses 15.6 moves on daily batches and 150.7 on stress batches, but is slower at both sizes (0.0107\,s versus 0.0066\,s daily; 0.3961\,s versus 0.0405\,s stress). Fig.~\ref{fig:csp} visualizes the scaling.
+
+\begin{table}[t]
+\centering
+\caption{CSP Solver Comparison on \numTaskTwoDailyInstances{} Daily and \numTaskTwoStressInstances{} Stress Instances. | \stampline}
+\label{tab:csp_results}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Batch & Solver & Solved & Assignments & Runtime (s) & Conflicts \\
+\midrule
+Daily & BT+MRV+FC & 100.0\% & 60.0 [60.0, 60.0] & 0.0066 & 0.0 \\
+Daily & Min-Conflicts & 100.0\% & 15.6 [13.6, 17.6] & 0.0107 & 0.0 \\
+Stress & BT+MRV+FC & 100.0\% & 134.0 [134.0, 134.0] & 0.0405 & 0.0 \\
+Stress & Min-Conflicts & 100.0\% & 150.7 [120.5, 180.9] & 0.3961 & 0.0 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partC_slip_analysis.png}
-    \caption{Impact of slip probability $p$ on win rate, capture rate, and replan frequency. | \stampline}
-    \label{fig:slip}
+\centering
+\includegraphics[width=0.94\columnwidth]{task2_csp_scaling.png}
+\caption{Solver scaling on daily and stress batches: assignments, runtime, and conflict repair. | \stampline}
+\label{fig:csp}
 \end{figure}
 
-\subsection{Evaluation Function, Weight Tuning, and 50-Game Results}
-Non-terminal game states are scored by a 4-feature linear evaluation: (1) delivered-stop progress bonus, (2) negative remaining relaxed MST distance, (3) obstacle-aware reverse-BFS rival-distance safety margin, and (4) local terrain/cost penalty. Grid-search tuning on disjoint tuning seeds (Fig.~\ref{fig:tuning}) selected route-heavy weights. Across \numPartcGamesCount{} evaluation games against the \texttt{chaser} (Table~\ref{tab:games}), both Default and Tuned weights achieved \numPartcTunedWinPct{}\% wins ($[2.1\%, 16.2\%]$), $6.0\%$ draws, and $88.0\%$ captures, with mean cost \numPartcDefaultMeanCost{} (Default) vs.\ \numPartcTunedMeanCost{} (Tuned)—reflecting the intrinsic difficulty of evading an omniscient depth-6 \texttt{chaser} under $p=0.23$ slip and one-way constraints (Fig.~\ref{fig:replay_win}).
+The crossover is not reached on this instance. Exact search is linear because the greedy reference certificate and clustered windows leave a consistent value order; Min-Conflicts must repair the conflicts created by its deliberately spread-out initialisation. The crossover should appear with tighter windows, denser special-class or charging constraints, or larger batches where forward checking prunes too little and exact search thrashes. Min-Conflicts is retained as the scalable fallback, and the experiment records both solvers so a future generator change cannot hide a crossover.
+
+\section{Task 3: Bayesian Delivery Risk}
+\subsection{Network and CPT Estimation}
+The network has six nodes. \texttt{weather}, \texttt{rush\_hour}, and \texttt{public\_event} are parents of \texttt{congestion}; \texttt{congestion}, \texttt{weather}, and \texttt{driver\_fatigue} are parents of \texttt{delay}. The two extra causes are deliberately placed on different children, creating the v-structure needed for explaining away. Fig.~\ref{fig:bn} shows the stamped DAG, which is rendered with Matplotlib primitives rather than a graph library.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\columnwidth]{task3_bn_graph.png}
+\caption{Six-node delivery-risk Bayesian network with the project's extra causes. | \stampline}
+\label{fig:bn}
+\end{figure}
+
+The CPTs are not hand-entered. A seeded generative simulator produces \numTaskThreeEpisodes{} complete episodes; every $(state, parent\ configuration)$ cell is counted, normalised, and checked. Laplace smoothing $\alpha=1$ is applied only to columns with an unobserved cell; at 6,000 episodes every row is fully observed, so the reported CPTs are exact empirical frequencies. Table~\ref{tab:cpt} shows the root priors and selected conditional rows; the full 57-row CPT table (9 root states and 48 conditional rows) is in \texttt{results/tables/task3\_cpt\_details.csv}. The canonical empirical marginals are $P(\text{Congestion}=\text{High})=0.504$ and $P(\text{Delay}=\text{Delayed})=0.374$, and every row sums to one by construction.
 
 \begin{table}[t]
-    \centering
-    \caption{Final \numPartcGamesCount{}-Game Evaluation vs.\ \texttt{chaser} ($p=0.23$). | \stampline}
-    \label{tab:games}
-    \scriptsize
-    \begin{tabular}{@{}lrrrrr@{}}
-        \toprule
-        Config & Win Rate (95\% CI) & Draw Rate & Loss Rate & Mean Cost & Replans \\
-        \midrule
-        Default & \numPartcTunedWinPct{}\% [2.1, 16.2] & 6.0\% & 88.0\% & \numPartcDefaultMeanCost{} & 30.1 \\
-        Tuned   & \numPartcTunedWinPct{}\% [2.1, 16.2] & 6.0\% & 88.0\% & \numPartcTunedMeanCost{}   & 30.8 \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Selected CPT Rows Estimated from \numTaskThreeEpisodes{} Simulated Episodes. | \stampline}
+\label{tab:cpt}
+\scriptsize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Variable & Parent configuration / state & Probability \\
+\midrule
+Weather & Clear / Rain / Storm & 0.557 / 0.293 / 0.150 \\
+Rush hour & Peak & 0.384 \\
+Public event & Present & 0.213 \\
+Driver fatigue & Tired & 0.230 \\
+Congestion & Clear, OffPeak, Absent $\rightarrow$ High & 0.244 \\
+Congestion & Storm, Peak, Present $\rightarrow$ High & 0.986 \\
+Delay & Low, Clear, Rested $\rightarrow$ Delayed & 0.105 \\
+Delay & High, Storm, Tired $\rightarrow$ Delayed & 0.850 \\
+Delay & High, Rain, Rested $\rightarrow$ Delayed & 0.519 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Inference and Explaining Away}
+\texttt{pgmpy}'s variable elimination \cite{ankan2015pgmpy,koller2009pgm} answers the three required queries in Table~\ref{tab:queries}. The predictive query rises from the 0.374 delay marginal to 0.481 under rain and peak traffic. The diagnostic query rises from the 0.504 congestion marginal to 0.756 after observing a delay. Explaining away is the key causal test: conditioning on the competing cause \texttt{driver\_fatigue=Tired} lowers $P(\text{Congestion}=\text{High}\mid\text{Delay})$ from 0.7560 to 0.6912, a drop of \numTaskThreeExplainingAwayDrop{} (6.48 percentage points). The drop is strict and is enforced by a test, so a CPT or structure error would fail the build rather than silently changing the story.
+
+\begin{table}[t]
+\centering
+\caption{Exact \texttt{pgmpy} Queries Versus From-Scratch Rejection Sampling. | \stampline}
+\label{tab:queries}
+\scriptsize
+\begin{tabular}{@{}p{2.7cm}rrrr@{}}
+\toprule
+Query & Exact & Rej.\ 1k & Rej.\ 100k & $|$Error$|$ 100k \\
+\midrule
+$P(\text{delay}=\text{Delayed}\mid\text{Rain},\text{Peak})$ & 0.4810 & 0.5772 & 0.4803 & 0.0007 \\
+$P(\text{congestion}=\text{High}\mid\text{Delayed})$ & 0.7560 & 0.7421 & 0.7568 & 0.0008 \\
+$P(\text{High}\mid\text{Delayed},\text{Tired})$ & 0.6912 & 0.6797 & 0.6923 & 0.0011 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{From-Scratch Rejection Sampling}
+Rejection sampling samples every node in topological order from its counted CPT, keeps samples that match the evidence, normalises the target-state counts, and reports the accepted count, acceptance rate, estimate, absolute error, and runtime. The 1k run accepts 12.3\% of samples for the predictive query, 38.0\% for the diagnostic query, and 12.8\% for the explaining-away query; at 100k the acceptance rates are stable at 11.3\%, 37.4\%, and 12.5\%, with a mean of \numTaskThreeMeanAcceptanceOneZeroZerok{}. The low predictive acceptance is expected because the joint evidence Rain $\wedge$ Peak has probability $0.293\times0.384\approx0.113$, whereas a single observed node leaves more samples alive. At 100,000 samples the maximum absolute error is \numTaskThreeMaxAbsErrorOneZeroZerok{} (0.07, 0.08, and 0.11 percentage points for the three queries), as Fig.~\ref{fig:sampling} shows. The 1k estimates are visibly noisier: the predictive query is off by 9.6 percentage points, so the 1k results are a diagnostic rather than a reported quantity. The 100k run is the convergence check; the reported posteriors use exact enumeration. Sampling 100k takes 0.058--0.068\,s in pure Python and scales linearly with the sample count, and if no sample matches the evidence, the sampler returns \textsc{zero\_accepted} with undefined probabilities instead of dividing by zero.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\columnwidth]{task3_sampling_vs_exact.png}
+\caption{Rejection-sampling estimates at 1k and 100k samples versus exact \texttt{pgmpy} enumeration for the three required queries. | \stampline}
+\label{fig:sampling}
+\end{figure}
+
+\subsection{Risk-Aware Routing}
+The risk overlay turns a posterior delay probability into a strictly positive road cost:
+\begin{equation}
+c_{\text{risk}}(x)=c(x)\cdot\left(1+\lambda P(\text{delay}=\text{Delayed}\mid e(x))\right),
+\end{equation}
+where $x$ is a road cell, $e(x)$ is the evidence assigned to its corridor, and $\lambda=1.43$. Grass, mud, and ford keep their terrain costs; blocked cells remain infinite. Because $\lambda\ge0$ and $P(\text{delay})\in[0,1]$, every finite edge stays finite and positive, so the A* invariants survive.
+
+The canonical corridor is the stop-3 approach (rows 15--18, columns 11--13), with evidence Storm, Peak, \texttt{public\_event}=Present, and \texttt{driver\_fatigue}=Tired; its delay probability is 0.844 versus a 0.180 background. The baseline route costs \numTaskThreeBaselineCost{}; the risk-aware route costs \numTaskThreeRiskAwareCost{}, changes the route (\numTaskThreeRouteChanged), adds \numTaskThreeRouteNewCells{} cells, and removes \numTaskThreeRouteRemovedCells{} cells. The baseline route evaluated under the risk map would cost 292.96, so the risk-aware plan is cheaper than ignoring the overlay while still paying a 7.6\% premium over the unadjusted baseline. Fig.~\ref{fig:riskroute} shows the two routes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\columnwidth]{task3_risk_route_change.png}
+\caption{Baseline versus risk-aware route around the penalised stop-3 corridor. | \stampline}
+\label{fig:riskroute}
+\end{figure}
+
+\section{Task 4: Integrated Control Tower and LLM Dispatcher}
+\subsection{Paired C0/C1/C2 Evaluation}
+We evaluate three configurations on the same 20 daily seeds, parcels, slip streams, and three disruption triggers:
+\begin{itemize}
+\item $C_0$: OEL planner with naive parcel packing and base costs;
+\item $C_1$: OEL planner plus CSP scheduling after disruptions, base costs;
+\item $C_2$: $C_1$ plus the Task~3 risk-aware cost map.
+\end{itemize}
+Table~\ref{tab:configs} reports on-time delivery, route cost, rival interceptions, replans, disruptions, and runtime. On-time rates are \numTaskFourCZeroOnTimePct{}\% ($C_0$), \numTaskFourCOneOnTimePct{}\% ($C_1$), and \numTaskFourCTwoOnTimePct{}\% ($C_2$). Paired differences are small and none of the 95\% confidence intervals excludes zero: $C_1-C_0=-2.62$ pp $[-11.05,+5.82]$, $C_2-C_1=-0.08$ pp $[-0.36,+0.21]$, and $C_2-C_0=-2.69$ pp $[-11.12,+5.74]$. The paired cost deltas are also insignificant. We therefore do not claim that CSP scheduling or risk-aware costs improve on-time delivery on 20 days; we report the measured direction and the wide intervals. The failure analysis traces 35 of 60 configuration-days with at least one late or undelivered parcel, driven by rival interceptions and capability-loss disruptions.
+
+\begin{table}[t]
+\centering
+\caption{Integrated $C_0/C_1/C_2$ Results over \numTaskFourIntegrationDays{} Paired Days. | \stampline}
+\label{tab:configs}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Config & On-time [95\% CI] & Cost & Interceptions & Replans & Runtime \\
+\midrule
+$C_0$ & \numTaskFourCZeroOnTimePct{}\% [92.87, 99.74] & \numTaskFourCZeroMeanCost{} & \numTaskFourCZeroInterceptions{} & 378.2 & 6.88\,s \\
+$C_1$ & \numTaskFourCOneOnTimePct{}\% [85.63, 100.00] & \numTaskFourCOneMeanCost{} & \numTaskFourCOneInterceptions{} & 370.2 & 7.20\,s \\
+$C_2$ & \numTaskFourCTwoOnTimePct{}\% [85.56, 100.00] & \numTaskFourCTwoMeanCost{} & \numTaskFourCTwoInterceptions{} & 371.4 & 7.44\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The marginal intervals in Table~\ref{tab:configs} overlap heavily, so the paired contrasts in Table~\ref{tab:paired} are the confirmatory test: each day is evaluated under all three configurations with the same parcels, slip stream, and disruptions. No interval excludes zero. The smallest on-time difference is $C_2-C_1=-0.08$ pp $[-0.36,+0.21]$ and the largest is $C_2-C_0=-2.69$ pp $[-11.12,+5.74]$; the interceptions also differ only slightly ($+0.50$, $+0.10$, and $+0.60$ per day, with every interval containing zero). Twenty paired days can detect only large effects, and the day-to-day variance induced by rival interceptions and capability-loss disruptions dominates the scheduling signal. Fig.~\ref{fig:task4} shows the per-day distributions, including days on which every configuration delivers all parcels and tail days on which an interception or a broken vehicle removes a capability. We therefore report the measured direction and its interval, and we do not claim that the added CSP layer or the risk overlay improves on-time delivery on this sample.
+
+\begin{table}[t]
+\centering
+\caption{Paired $C_0/C_1/C_2$ On-time and Route-Cost Differences over \numTaskFourIntegrationDays{} Days (pp = Percentage Points). | \stampline}
+\label{tab:paired}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Contrast & On-time $\Delta$ (pp) [95\% CI] & Cost $\Delta$ [95\% CI] \\
+\midrule
+$C_1-C_0$ & $-2.62$ $[-11.05,+5.82]$ & $-132.15$ $[-1262.24,+997.94]$ \\
+$C_2-C_1$ & $-0.08$ $[-0.36,+0.21]$ & $+54.75$ $[-438.62,+548.12]$ \\
+$C_2-C_0$ & $-2.69$ $[-11.12,+5.74]$ & $-77.40$ $[-1219.98,+1065.18]$ \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partC_tuning_comparison.png}
-    \caption{Grid-search evaluation weight tuning on disjoint tuning scenarios. | \stampline}
-    \label{fig:tuning}
+\centering
+\includegraphics[width=0.94\columnwidth]{task4_comparison.png}
+\caption{Per-day $C_0/C_1/C_2$ outcomes across \numTaskFourIntegrationDays{} paired days: on-time delivery, route cost, and rival interceptions. | \stampline}
+\label{fig:task4}
 \end{figure}
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partC_replay_win.png}
-    \caption{Sample winning game trajectory against the \texttt{chaser} rival. | \stampline}
-    \label{fig:replay_win}
-\end{figure}
+\subsection{Four-Tool ReAct Dispatcher}
+The dispatcher exposes \texttt{plan\_route}, \texttt{simulate}, \texttt{reschedule}, and \texttt{query\_risk}. A ReAct loop \cite{yao2023react} observes the request, reasons about which tool to call, executes it, and repeats until it emits a final answer. \texttt{ArgumentValidator} checks every call against the instance, the request constraints, and the current schedule before execution; it rejects out-of-bounds cells, invented vehicles or slots, contradictory constraints, and unsupported success claims. The default mode is offline \texttt{replay}; live provider calls are consent-gated and excluded from automated runs.
 
-\section{Part D: LLM Dispatcher}
-We implemented a custom ReAct loop \cite{yao2023react} over a provider-agnostic \texttt{LLMClient} ($\text{temperature}=0.0$) equipped with \texttt{plan\_route}, \texttt{simulate}, and twist-specific inspection tools (\texttt{inspect\_twists}, \texttt{scan\_fog}). We evaluated \numPartdRequests{} natural-language requests spanning single-constraint, multi-constraint, twist-specific, ambiguous, and conflicting/infeasible categories on \texttt{groq/openai/gpt-oss-120b} (Table~\ref{tab:partd}, Fig.~\ref{fig:partd}).
+Table~\ref{tab:dispatcher} reports \numTaskFourDispatcherRequests{} requests. The direct planner solves all 10. ReAct without validation solves \numTaskFourDispatcherNovalSuccessPct{}\%: its tool schema is valid, but it invents reschedule arguments (\texttt{P4-05}, \texttt{P4-06}) and claims success for an infeasible or invalid schedule (\texttt{P4-08}, \texttt{P4-09}). With validation, success is \numTaskFourDispatcherWithvalSuccessPct{}\% and constraint satisfaction is 100\%. The validator also reduces mean tool calls from 1.0 to 0.7 by stopping a doomed call before it executes; the cost ratio is 0.945 in both ReAct modes. The five no-validation failures are recorded in \texttt{task4\_dispatcher\_failures.csv} with request ID, category, evidence, and root cause.
 
 \begin{table}[t]
-    \centering
-    \caption{Part D LLM Dispatcher vs.\ Direct Planner (\numPartdRequests{} Requests). | \stampline}
-    \label{tab:partd}
-    \scriptsize
-    \begin{tabular}{@{}lrrrr@{}}
-        \toprule
-        Mode & Success (95\% Wilson CI) & Tool Acc. & Cost Ratio & Latency (s) \\
-        \midrule
-        Direct Planner      & 100.0\% [83.9, 100.0] & 100.0\% & 1.000 & 0.01 \\
-        ReAct NoValidation  & \numPartdNovalSuccessPct{}\% [43.3, 81.9]   & 80.0\%  & 0.915 & 2.02 \\
-        ReAct WithValidation& \numPartdWithvalSuccessPct{}\% [48.1, 85.5] & 85.0\%  & 0.857 & 2.06 \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Four-Tool Dispatcher on \numTaskFourDispatcherRequests{} Requests. | \stampline}
+\label{tab:dispatcher}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Mode & Success [95\% CI] & Tool acc. & Constr. & Cost ratio & Latency \\
+\midrule
+Direct & 100.0\% [72.2, 100.0] & 100.0\% & 100.0\% & 1.000 & 0.01\,s \\
+No val. & \numTaskFourDispatcherNovalSuccessPct{}\% [23.7, 76.3] & 100.0\% & 50.0\% & 0.945 & 0.20\,s \\
+With val. & \numTaskFourDispatcherWithvalSuccessPct{}\% [72.2, 100.0] & 100.0\% & 100.0\% & 0.945 & 0.18\,s \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{partD_llm_comparison.png}
-    \caption{LLM dispatcher accuracy: Direct vs.\ ReAct with and without validation. | \stampline}
-    \label{fig:partd}
-\end{figure}
-
-\texttt{ArgumentValidator} improved request success from \numPartdNovalSuccessPct{}\% to \numPartdWithvalSuccessPct{}\% and tool accuracy from $80.0\%$ to $85.0\%$. Observed live failures stemmed from Groq free-tier HTTP 429 rate limits/timeouts (\texttt{REQ-02/03/06/11/16}), malformed tool JSON schemas (\texttt{REQ-10/14}), and a premature stop after inspection (\texttt{REQ-09}). Table~\ref{tab:sra} maps representative traces to the Sense--Reason--Act cycle.
+Table~\ref{tab:sra} maps representative traces to the Sense--Reason--Act cycle. The success trace inspects the depot rules, plans an A* route, and verifies it in the simulator. The rescue trace attempts a forbidden start, is blocked by the validator, and returns an honest infeasible status. The failure trace shows the no-validation mode accepting an invented reschedule and reporting success, which is exactly the confident-wrong-answer failure mode that the validator is designed to stop.
 
 \begin{table}[t]
-    \centering
-    \caption{Sense--Reason--Act Mapping for Success, Rescue, and Failure Traces. | \stampline}
-    \label{tab:sra}
-    \scriptsize
-    \begin{tabular}{@{}p{1.2cm}p{2.1cm}p{2.0cm}p{2.3cm}@{}}
-        \toprule
-        Trace & Sense & Reason Summary & Action / Gate \\
-        \midrule
-        \texttt{REQ-01} (Success) & Depot $(4,20)$, 5 stops, one-way/fog active & Inspect depot rules, plan A* (`own`), verify in sim & \texttt{inspect\_twists} $\rightarrow$ \texttt{plan\_route} ($C=268$) $\rightarrow$ \texttt{simulate} \\
-        \texttt{REQ-19} (Rescue)  & Request forbids start $(4,20)$ & Attempt \texttt{plan\_route} with \texttt{forbidden\_cells=[[4,20]]} & \textbf{Blocked} by \texttt{ArgumentValidator}; returns \texttt{infeasible} \\
-        \texttt{REQ-09} (Failure) & Request asks to inspect rules then plan & Inspect depot rules first & \texttt{inspect\_twists} $\rightarrow$ premature \texttt{FINAL\_ANSWER} (\texttt{plan:null}) \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Sense--Reason--Act Traces for Success, Rescue, and Failure. | \stampline}
+\label{tab:sra}
+\scriptsize
+\begin{tabular}{@{}p{1.25cm}p{2.2cm}p{2.0cm}p{1.9cm}@{}}
+\toprule
+Trace & Sense & Reason & Action / gate \\
+\midrule
+\texttt{P4-01} & Depot, 5 stops, one-way and fog active & Inspect twists, plan A*, verify & \texttt{plan\_route} $\rightarrow$ \texttt{simulate}, success \\
+\texttt{P4-05} & Breakdown request, invented vehicle/slot & Validator rejects invented arguments & Reschedule blocked; infeasible or repaired call \\
+\texttt{P4-08} & Infeasible schedule claimed as success & No validator in the loop & False success recorded as a failure \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\section{Ablation, Failure Analysis, and Interactive UI}
-\textbf{Heuristic Ablation:} Across 30 paired scenarios (Table~\ref{tab:ablation}, Fig.~\ref{fig:ablation}), removing the MST term (B2 only) increases expansions from \numMNineAblationFullOwnExp{} to $3403.8$, while MST-Only expands \numMNineAblationMstOnlyExp{} nodes—confirming that the MST component provides the primary search-space reduction and the max with B2 tightens directed lower bounds.
+\section{Control Tower Dashboard and Reproducibility}
+The five-tab Streamlit Control Tower exposes the whole pipeline: City Map \& Routing, Fleet Schedule (CSP), Delivery Risk (BN), Rival Arena, and LLM Dispatcher. Tab~1 renders the canonical grid, stamped A* routes, and the disruption reschedule; Tab~2 shows the wave/trip schedule, the six-rule certificate, and solver metrics; Tab~3 renders the BN, exact queries, and the risk overlay; Tab~4 runs the rival arena with slip and twist controls; and Tab~5 exposes the four-tool dispatcher and its audit trace. Fig.~\ref{fig:dashboard} shows the routing and dispatcher tabs; all seven stamped screenshots, including the disruption reschedule and risk overlay, are stored under \texttt{report/figures/ui\_*.png} and verified by the P5.2 manual checklist. The UI is a thin layer over the same backend functions used by the experiments; it does not reimplement search, CSP, or inference. A state guard keys every cached result by instance, seed, and twist signature, so a control change cannot display a stale schedule, and deterministic replay keeps the tab usable without a provider key.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.47\textwidth]{ui_map_routing.png}\hfill
+\includegraphics[width=0.47\textwidth]{ui_llm_dispatcher.png}
+\caption{Control Tower screenshots: City Map \& Routing (left) and LLM Dispatcher (right), with the group stamp in each tab. | \stampline}
+\label{fig:dashboard}
+\end{figure*}
+
+Reproducibility is enforced, not asserted. \texttt{run\_all.py} schedules nine project stages in dependency order: \texttt{task1\_pruning}, \texttt{task1\_slip}, \texttt{task1\_games}, \texttt{task2\_csp}, \texttt{task3\_risk}, \texttt{task4\_dispatcher}, \texttt{task4\_integration}, \texttt{failure}, and \texttt{numbers}. Quick mode runs compact budgets under \texttt{results/quick/} in under five minutes and is byte-for-byte isolated from official artifacts; full mode runs the official sample sizes. The test suite contains 256 non-slow tests plus a clean-clone slow test that creates a fresh virtual environment, runs the quick pipeline twice, and compares non-timing tables, numbers, and manifests. Runtime, latency, and wall-clock speedup columns are excluded from that determinism contract because they depend on host load; every non-timing metric must reproduce exactly. The clean-clone test also hashes every official table, figure, number file, and report macro before and after both quick runs and fails if any hash changes. All generated tables and figures carry the three-member group stamp, and every report caption uses \verb|\stampline|.
+
+Table~\ref{tab:stages} makes each official budget explicit and names the primary artifact a stage writes. Stages are idempotent and write a manifest entry with seed, budget, revision, and output hashes; the driver refuses to run a dependent stage when its inputs are missing, and a failed stage stops the chain instead of publishing partial numbers. The quick and full modes share the same code paths and differ only in sample budgets, so a quick run exercises every stage without mutating the official artifacts.
 
 \begin{table}[t]
-    \centering
-    \caption{Heuristic Component Ablation Across 30 Paired Scenarios. | \stampline}
-    \label{tab:ablation}
-    \scriptsize
-    \begin{tabular}{@{}lrrr@{}}
-        \toprule
-        Configuration & Expansions (95\% CI) & Peak Stored & Time (s) \\
-        \midrule
-        1. B1 (Manhattan)    & 8316.5 [5083.0, 11550.0] & 8496.0 & 0.564 \\
-        2. B2 (Max Directed) & 3403.8 [1859.2, 4948.4]  & 4054.4 & 0.243 \\
-        3. MST-Only (Symm.)  & \numMNineAblationMstOnlyExp{} [199.5, 1592.0]   & 1204.7 & 0.084 \\
-        4. Full Own (MST+B2) & \numMNineAblationFullOwnExp{} [195.9, 1588.6]   & 1198.8 & 0.088 \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Nine-Stage Project Reproduction Pipeline and Official Budgets. | \stampline}
+\label{tab:stages}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}p{2.55cm}p{2.95cm}p{2.95cm}@{}}
+\toprule
+Stage & Official scope & Primary artifact \\
+\midrule
+\texttt{task1\_\allowbreak pruning} & 210 positions, depths 2--6, 3 orderings & \texttt{partC\_\allowbreak pruning.csv} \\
+\texttt{task1\_\allowbreak slip} & 15 scenarios $\times$ 6 slip values & \texttt{partC\_\allowbreak slip.csv} \\
+\texttt{task1\_\allowbreak games} & 50 games $\times$ 2 configurations & \texttt{partC\_\allowbreak games.csv} \\
+\texttt{task2\_\allowbreak csp} & 10 daily + 10 stress batches & \texttt{task2\_\allowbreak csp\_\allowbreak comparison.csv} \\
+\texttt{task3\_\allowbreak risk} & 6{,}000 episodes + 3 exact queries & \texttt{task3\_\allowbreak query\_\allowbreak comparison.csv} \\
+\texttt{task4\_\allowbreak dispatcher} & 10 requests $\times$ 3 modes & \texttt{task4\_\allowbreak dispatcher\_\allowbreak summary.csv} \\
+\texttt{task4\_\allowbreak integration} & 20 days $\times$ 3 configurations & \texttt{task4\_\allowbreak configurations.csv} \\
+\texttt{failure} & 11 categories & \texttt{failure\_\allowbreak analysis.csv} \\
+\texttt{numbers} & 67 macros + all tables & \texttt{results/\allowbreak numbers.json} \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.90\columnwidth]{ablation_components.png}
-    \caption{Ablation of heuristic components across 30 paired scenarios. | \stampline}
-    \label{fig:ablation}
-\end{figure}
-
-\textbf{Cross-Stage Failure Analysis & UI:} Table~\ref{tab:failures} aggregates failures traced directly to raw experiment logs. Our 3-tab Streamlit UI (\texttt{delivery/ui/app.py}) exposes all validated planners, twist toggles, animated \texttt{chaser} games, and LLM dispatcher traces with persistent group stamping, and supports live-parameter reruns in $\sim 2.5$\,s.
+\subsection{Cross-Stage Failure Analysis}
+The pipeline aggregates every observed failure into \numFailureAnalysisCategories{} stamped categories, each with a count, an evaluated denominator, a representative seed or request, a root cause, and a mitigation; the official table is \texttt{failure\_analysis.csv}. Table~\ref{tab:failures} reproduces the categories and separates project failures from the retained legacy OEL evidence. The table is not a bug list only: it also keeps zero-count categories, because a category that can never fail is not being tested. Task~2 has zero unsolved batches across 40 solver runs, Task~3 has zero sampling runs above the 2\,pp threshold and zero explaining-away violations, and the P5.2 UI checklist observed zero runtime failures across five tabs. The nonzero project rows are concentrated where uncertainty is real: 88 of 100 Task~1 games end in a capture, 35 of 60 configuration-days contain at least one late or undelivered parcel, and all five dispatcher failures occur in the no-validation mode. The legacy Part~A/B/D rows are retained for continuity with the OEL milestone and are not counted as Semester Project failures.
 
 \begin{table}[t]
-    \centering
-    \caption{Cross-Stage Failure Analysis Traced to Raw Logs. | \stampline}
-    \label{tab:failures}
-    \scriptsize
-    \begin{tabular}{@{}p{2.3cm}rp{2.6cm}p{2.1cm}@{}}
-        \toprule
-        Category & Count & Root Cause & Mitigation \\
-        \midrule
-        Part A Reflex & 29/30 & Stateless local minima & Stateful A* planner \\
-        Part B DLS/IDS & 90/210 & Depth/node cap DNF & A* + \texttt{CombinedMST} \\
-        Part C Captures & 88/100 & Slip + \texttt{chaser} traps & Alpha-Beta + replan \\
-        Part C Draws & 6/100 & Step/cost cap exhausted & Tuned route weights \\
-        Part D Live LLM & 40/40* & HTTP 429/400 \& \texttt{REQ-09} & \texttt{ArgumentValidator} \\
-        \bottomrule
-    \end{tabular}
+\centering
+\caption{Cross-Stage Failure Analysis: Counts, Denominators, Causes, and Mitigations. | \stampline}
+\label{tab:failures}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{@{}p{1.9cm}rrp{4.3cm}@{}}
+\toprule
+Category & Count & Total & Principal cause $\rightarrow$ mitigation \\
+\midrule
+Part A reflex (OEL) & 29 & 30 & Stateless greedy oscillations $\rightarrow$ stateful A*. \\
+Part B DLS/IDS (OEL) & 90 & 210 & Cutoff/node limits $\rightarrow$ A* with MST heuristic. \\
+Task 1 capture losses & 88 & 100 & Slip pushes agent to chaser $\rightarrow$ Alpha-Beta window plus replanning. \\
+Task 1 step-cap draws & 6 & 100 & Evasion detours exhaust $T_{\max}$ $\rightarrow$ route-heavy weights. \\
+Task 2 CSP unsolved & 0 & 40 & MRV+FC and Min-Conflicts solved every certified batch. \\
+Task 3 sampling error & 0 & 3 & 100k error below 2\,pp $\rightarrow$ exact enumeration reported. \\
+Task 3 explaining away & 0 & 2 & Strict drop holds $\rightarrow$ asserted after every rebuild. \\
+Task 4 dispatcher & 5 & 20 & Invented arguments and false success $\rightarrow$ validator; all failures in no-validation mode. \\
+Task 4 late days & 35 & 60 & Interceptions and capability loss $\rightarrow$ CSP rescheduling and risk-aware costs. \\
+Part D live LLM (OEL) & 13 & 40 & Rate limits and schema errors $\rightarrow$ validator and replay default. \\
+UI / runtime & 0 & 5 & No failures in the stamped P5.2 manual checklist. \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\section{Ethics, Reflection, and Conclusion}
-\subsection{Ethical Impact and Implemented Safeguards}
-Deploying autonomous delivery agents and LLM dispatchers affects parcel recipients (missed or misrouted deliveries), other road users (unsafe detours or one-way violations), couriers (unrealistic time/cost targets), and system operators. Concrete failure modes observed in our experiments include: (1) an LLM emitting an invalid or premature plan (\texttt{REQ-09}), (2) contradictory or hallucinated spatial arguments (\texttt{REQ-19}), (3) unmodelled stochastic slip pushing the agent into a rival capture, and (4) bounded-search cutoffs masquerading as infeasibility if not reported distinctly.
+\section{Limitations and Ethics}
+\subsection{Limitations}
+The risk simulator is a synthetic generative model; the Bayesian network is a correct model of that simulator, not a claim that its probabilities were measured from a real city. The risk overlay is static per corridor and does not update within a day. Task~1 lookahead is deterministic, so the agent handles slip by replanning rather than by stochastic game search, and the reduced game uses a local $r=4$ window that approximates boundary exits. The CSP charges the return leg to the next wave and uses a calibrated per-wave budget; it is a tractable operational model, not a continuous vehicle-routing model. The $C_0/C_1/C_2$ paired intervals are wide and none excludes zero, so the integration result is inconclusive rather than a demonstrated improvement. The dispatcher's default replay cache is deterministic but cannot represent every live LLM failure mode.
 
-To mitigate these risks, our system implements five concrete safeguards: (1) \texttt{ArgumentValidator} blocks out-of-bounds, obstacle, and contradictory arguments prior to planner invocation; (2) a deterministic A* fallback and feasibility certificate (\texttt{FEASIBLE}/\texttt{INFEASIBLE}/\texttt{UNKNOWN}) separate resource limits from true unreachability; (3) hard expansion/time caps ($2\times 10^6$ nodes, $60$\,s) prevent runaway execution; (4) all LLM tool calls and simulator steps are logged in stamped audit traces; and (5) offline replay caching ensures reproducible auditing. Remaining limitations include deterministic lookahead under high slip ($p=0.5$), local $r=4$ window myopia in Part C, and hosted LLM rate-limit sensitivity.
+\subsection{Ethics: Neighbourhood Bias and Confident Wrong Answers}
+Risk-aware routing creates a distributive question. The overlay penalises the stop-3 approach because its estimated delay probability is high. If high-risk corridors correlate with underserved neighbourhoods, an operator that minimises cost will route around those streets, shifting delay and pollution to residents who already receive fewer services. The effect can become self-reinforcing: avoided corridors generate less delivery data, the model becomes less calibrated there, and the estimated risk stays high. Our synthetic CPTs cannot justify a real-world detour, and we do not present them as if they could. Before deployment, an operator should audit route changes by neighbourhood, cap the extra distance or cost imposed on any community, add an explicit equity constraint or service floor, publish the evidence behind each risk score, and keep a human override for policy decisions. The $\lambda$ weight is a policy lever, not a neutral constant; it should be set by accountable operators, not by the optimizer alone.
 
-\subsection{AI-Assistance Disclosure and Conclusion}
-AI coding assistance was used for implementation scaffolding, test generation, and documentation formatting; all group members have reviewed the codebase and can explain every algorithm and line during the viva. Overall, combining a provably admissible MST-based heuristic, move-ordered Alpha-Beta pruning, slip-triggered replanning, and validated ReAct tool calling yields a reproducible, auditable autonomous delivery system.
+The dispatcher creates a second risk: confident wrong answers. In the no-validation condition, half of the requests fail, and the failures include invented vehicles and slots and a false success claim for an infeasible schedule. A user who reads only the final answer would not know that the plan is invalid. Our safeguards are concrete: \texttt{ArgumentValidator} blocks or repairs invalid arguments before execution, tool execution is deterministic (A* for planning and the CSP for rescheduling) so a final answer is grounded in an observation rather than model prose, infeasibility is reported as a distinct status rather than as success, every tool call and simulator step is written to a stamped audit trace, and the default replay path is deterministic. The validator raises measured success from \numTaskFourDispatcherNovalSuccessPct{}\% to \numTaskFourDispatcherWithvalSuccessPct{}\%, but it is not a proof of correctness; it is a conservative gate whose own tests are part of the release.
+
+Two further concerns deserve explicit treatment. Driver-fatigue data is personal and can become workplace surveillance if it is used to rank or discipline couriers; the fatigue node in our simulator is synthetic and should be replaced by consented, aggregated data in any real deployment. Fragile parcels and one-way streets create legal and safety obligations that a cost function cannot enforce on its own; the planner can only respect the constraints it is given. Finally, an LLM that is fluent but wrong is more dangerous than one that refuses. Our design therefore prefers refusal, validator errors, and deterministic fallback to a plausible but unverified plan, and it keeps live provider calls off by default so that a rate limit or model update cannot silently change the submitted results.
+
+\section{Conclusion}
+We presented a reproducible four-task Smart City Delivery Control Tower on the canonical OEL instance. Move-ordered Alpha-Beta cuts depth-6 evaluations by \numTaskOnePruningDSixSavedMmPct{}\% and preserves the minimax value; the 50-game study is honest about the difficulty of evading a depth-6 chaser under slip. A six-constraint wave/trip CSP solves every certified daily and stress batch with two from-scratch solvers, and the measured crossover favours exact search on this instance. A six-node Bayesian network estimated from \numTaskThreeEpisodes{} episodes supports exact inference, explaining away, and rejection-sampling convergence, and the risk overlay changes the stop-3 route. The integrated 20-day comparison is statistically inconclusive, while argument validation moves the dispatcher from \numTaskFourDispatcherNovalSuccessPct{}\% to \numTaskFourDispatcherWithvalSuccessPct{}\% success and removes the observed invented-argument failures. Future work should calibrate the risk model on consented real data, add equity-aware routing constraints, and evaluate live LLM calls under a controlled human-in-the-loop protocol.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

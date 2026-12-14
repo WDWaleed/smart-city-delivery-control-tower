@@ -584,7 +584,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P5.2 Manual UI verification, screenshots & live-change drills (PA5) — **v1.5.0**
 - [x] P6.1 Complete `run_all.py`, numbers export & contract tests
 - [x] P6.2 Pin requirements, clean-clone determinism & README - **v2.0.0-rc.1**
-- [ ] P6.3 IEEE Report (8–10 pages, LaTeX + Word) & verification (PA6)
+- [x] P6.3 IEEE Report (8-10 pages, LaTeX + Word) & verification (PA6)
 - [ ] P6.4 Lab 15 demo script, walkthrough, viva Q&A & release — **v2.0.0**
 
 ---

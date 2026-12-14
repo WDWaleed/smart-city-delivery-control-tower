@@ -206,25 +206,12 @@ def _apply_ieee_document(doc_xml: bytes, stamp_line: str) -> bytes:
                         extra_t.text = ""
                     h1_count += 1
 
-    # Add stamp banner under Title/Author and continuous 1-col break before Section I
+    # Add continuous 1-col break before Section I
     if first_h1_idx is not None:
         break_p = ET.Element(_q(W_NS, "p"))
         break_ppr = ET.SubElement(break_p, _q(W_NS, "pPr"))
         break_ppr.append(_make_sect_pr(cols=1, continuous=True))
         body.insert(first_h1_idx, break_p)
-
-    # Insert visible stamp line right at top of document
-    stamp_p = ET.Element(_q(W_NS, "p"))
-    sp_ppr = ET.SubElement(stamp_p, _q(W_NS, "pPr"))
-    ET.SubElement(sp_ppr, _q(W_NS, "jc"), {_q(W_NS, "val"): "center"})
-    sp_r = ET.SubElement(stamp_p, _q(W_NS, "r"))
-    sp_rpr = ET.SubElement(sp_r, _q(W_NS, "rPr"))
-    ET.SubElement(sp_rpr, _q(W_NS, "sz"), {_q(W_NS, "val"): "16"})
-    ET.SubElement(sp_rpr, _q(W_NS, "szCs"), {_q(W_NS, "val"): "16"})
-    ET.SubElement(sp_rpr, _q(W_NS, "color"), {_q(W_NS, "val"): "444444"})
-    sp_t = ET.SubElement(sp_r, _q(W_NS, "t"))
-    sp_t.text = stamp_line
-    body.insert(0, stamp_p)
 
     # 2. Scale all images to max width 3.25 in (2971800 EMUs) to fit IEEE single column cleanly
     max_cx = 2971800
