@@ -2,7 +2,7 @@
 
 **Group Stamp:** `Muhammad Waleed Ahmed (513303) | Ahmad Raza (522356) | Ali Hamza (514549)`  
 **Report Authors:** Muhammad Waleed Ahmed (513303), Ahmad Raza (522356), Ali Hamza (514549), Zain Ul Abdin (534666)  
-**Canonical OEL Instance:** `432382d9` (22×22 grid, start `(4, 20)`, 5 delivery stops, `chaser` rival at depth 6, slip `p=0.23`, twists: `fog_partial_observability`, `one_way_streets`, `fragile_parcel`)
+**Canonical OEL Instance:** `432382d9` (22×22 grid, start `(4, 20)`, 5 delivery stops, `chaser` rival at depth 6, slip `p=0.23`, twists: `fog_partial_observability`, `one_way_streets`)
 
 The Semester Project extends the CS-370 Open Ended Lab delivery agent into a four-task Smart City Control Tower while reusing the OEL `plan(start, goals)` and `cost(a, b)` API unchanged:
 
@@ -167,7 +167,7 @@ Regenerate the canonical OEL instance and its Semester Project extension directl
 - `config/`: Stamp members (`members.json`, 3 OEL IDs), report roster (`group_members.json`, 4 members), tuned rival weights (`tuned_weights.json`), and LLM request suite.
 - `instances/`: Saved canonical instance JSON, grid, twists, and project extension.
 - `tests/`: Unit, integration, contract, UI, stamp-coverage, and clean-clone reproducibility tests.
-- `docs/`: Technical specs and decisions (`transition_model.md`, `decisions.md`, `project_decisions.md`, `project_source_audit.md`, `source_audit.md`, `csp_feasibility_analysis.md`, `project_ui_manual_test.md`, `project_viva_live_changes.md`, `failure_analysis.md`).
+- `docs/`: Technical specs and decisions (`transition_model.md`, `decisions.md`, `project_decisions.md`, `project_source_audit.md`, `source_audit.md`, `csp_feasibility_analysis.md`, `project_ui_manual_test.md`, `project_viva_live_changes.md`, `project_code_walkthrough.md`, `project_viva_qa.md`, `lab15_demo_script.md`, `failure_analysis.md`).
 - `results/`: Stamped official tables, figures, and `numbers.json`; `MANIFEST.json` is generated provenance (git-ignored).
 - `report/`: IEEE report source (`main.tex`), `stamp.tex` (`\stampline` + `\reportauthors`), `generated_numbers.tex`, and the Word build (`main.docx`).
 
@@ -176,5 +176,5 @@ Regenerate the canonical OEL instance and its Semester Project extension directl
 ## 8. Known Limitations, Ethics & AI-Assistance Disclosure
 
 - **Known Limitations:** Task 1 game search assumes deterministic transitions during lookahead, so stochastic slip (`p=0.23`) is handled by simulator-triggered A* replanning, and the reduced adversarial game uses a local Chebyshev window (`r=4`), approximating boundary exits. Task 2 uses a certified wave/trip abstraction because a literal one-parcel-per-slot model is infeasible for 60 parcels in 8 slots. Task 3 aggregates corridor delay risk into a discrete Bayesian network rather than a continuous traffic model. Live LLM calls remain subject to provider rate limits and nondeterminism (mitigated via the `replay` cache, schema-constrained tools, and argument validation).
-- **Ethics & Safeguards:** See `docs/failure_analysis.md` and the IEEE report ethics section for analysis of neighbourhood delay bias in risk-aware routing and confident wrong LLM answers, plus implemented safeguards (argument validation, deterministic A\* fallback, resource caps, and stamped audit traces).
+- **Ethics & Safeguards:** See `docs/failure_analysis.md` and the IEEE report ethics section for analysis of neighbourhood delay bias in risk-aware routing and confident wrong LLM answers, plus implemented safeguards (argument validation, deterministic tool execution and replay, resource caps, and stamped audit traces).
 - **AI-Assistance Disclosure:** AI coding assistance was used during development for implementation scaffolding, test generation, and documentation; all group members have reviewed the codebase and can explain every module and line during the viva.

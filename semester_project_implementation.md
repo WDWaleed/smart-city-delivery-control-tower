@@ -549,10 +549,10 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 #### P6.4 Lab 15 Demo & Viva Preparation
 - **Hard dependencies:** P6.3.
 - **Tasks:**
-  - [ ] Create `docs/project_code_walkthrough.md` (3–5 min technical walkthrough covering `api.py`, `csp/`, `risk/`, `control_tower/`, `llm/`).
-  - [ ] Create `docs/project_viva_qa.md` ($\ge 30$ viva Q&As: CSP MRV/FC vs Min-Conflicts, explaining away in BN, rejection sampling variance, risk-aware positive cost invariant, disruption rescheduling, LLM failures, ethics).
-  - [ ] Create a 5–7 min Lab 15 live demo script (`docs/lab15_demo_script.md`): (1) normal day run, (2) disruption day rescheduling, (3) plain-language dispatcher request, (4) live 1-parameter modification & rerun.
-  - [ ] Final release checks: `git status` clean, `pytest -q`, `pytest -m slow`, `python run_all.py --quick`, `report/check_numbers.py`.
+  - [x] Create `docs/project_code_walkthrough.md` (3–5 min technical walkthrough covering `api.py`, `csp/`, `risk/`, `control_tower/`, `llm/`).
+  - [x] Create `docs/project_viva_qa.md` ($\ge 30$ viva Q&As: CSP MRV/FC vs Min-Conflicts, explaining away in BN, rejection sampling variance, risk-aware positive cost invariant, disruption rescheduling, LLM failures, ethics).
+  - [x] Create a 5–7 min Lab 15 live demo script (`docs/lab15_demo_script.md`): (1) normal day run, (2) disruption day rescheduling, (3) plain-language dispatcher request, (4) live 1-parameter modification & rerun.
+  - [x] Final release checks: `git status` clean, `pytest -q`, `pytest -m slow`, `python run_all.py --quick`, `report/check_numbers.py`.
 - **Acceptance:** All tests pass, demo script rehearsed, submission bundle ready.
 - **COMMIT:** `chore(release): prepare Lab 15 v2.0.0 submission`
 - **CHANGELOG (end of P6):** Update `CHANGELOG.md` with P6 summary (`run_all.py`, clean-clone determinism, 8–10 page IEEE report, Lab 15 viva prep, `v2.0.0`).
@@ -585,7 +585,7 @@ Format: **Goal · Dependencies · Tasks · Acceptance · 🛑 (if any) · COMMIT
 - [x] P6.1 Complete `run_all.py`, numbers export & contract tests
 - [x] P6.2 Pin requirements, clean-clone determinism & README - **v2.0.0-rc.1**
 - [x] P6.3 IEEE Report (8-10 pages, LaTeX + Word) & verification (PA6)
-- [ ] P6.4 Lab 15 demo script, walkthrough, viva Q&A & release — **v2.0.0**
+- [x] P6.4 Lab 15 demo script, walkthrough, viva Q&A & release — **v2.0.0**
 
 ---
 
