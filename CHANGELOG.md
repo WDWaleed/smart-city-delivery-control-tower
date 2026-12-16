@@ -4,17 +4,39 @@ All notable changes to the **CS-370 Semester Project: Smart City Delivery Contro
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-16 (P6 — Release: Reproduction, IEEE Report & Lab 15)
+
+### Added
+- `run_all.py`: dependency-aware single-command reproduction over the nine Semester Project stages (`task1_pruning`, `task1_slip`, `task1_games`, `task2_csp`, `task3_risk`, `task4_dispatcher`, `task4_integration`, `failure`, `numbers`), with `--quick`, `--only`, `--all`, and full/quick manifests.
+- `delivery/experiments/numbers.py`: canonical-versus-`timing` metrics export, deterministic `results/numbers.json`, and generation of `report/generated_numbers.tex`.
+- `tests/test_reproducibility.py`: clean-clone determinism test that creates a fresh virtual environment, runs the quick pipeline twice, compares every non-timing output, and verifies official-artifact hashes are unchanged.
+- Pinned `requirements.txt` and `pyproject.toml` dependency set for reproducible installs.
+- IEEE two-column report (`report/main.tex`, `report/main.docx`) covering Tasks 1-4, with figures, paired-difference tables, a failure-analysis table, a nine-stage pipeline table, and the required Ethics section.
+- `report/check_numbers.py`: report gate for generated numeric macros, stamped captions, figure files, and bibliography citations.
+- Lab 15 preparation: `docs/project_code_walkthrough.md`, `docs/project_viva_qa.md` (48 Q&As), and `docs/lab15_demo_script.md` (5-7 minute live demo).
+- `v2.0.0-rc.1` release candidate and `v2.0.0` release tag.
+
+### Changed
+- `README.md` now documents the full reproduction workflow, quick-mode isolation, the nine official stages, project regeneration, UI tabs, and the final verification commands.
+- Report top-of-page stamp banner removed while retaining stamps on tables, figures, captions, console banners, and UI screenshots; the report author block still lists all four group members.
+- Official Task 1-4 tables, figures, `results/numbers.json`, and `report/generated_numbers.tex` regenerated from the completed full pipeline run.
+- Runtime, latency, and speedup columns moved into the separate `timing` section and excluded from the determinism contract; canonical metric values remain deterministic.
+- Dispatcher safeguard wording aligned with the implemented design: pre-execution validation, deterministic tool execution (A* planning, CSP rescheduling), explicit infeasibility, deterministic replay, and stamped audit traces.
 
 ### Fixed
 - Restored the existing 3-member OEL stamp (`513303`, `522356`, `514549`). The P0.2 four-member change was reverted after PA3 clarification: the group has 4 members, but only the 3 original OEL CMS IDs belong in `STAMP`.
 - `config/members.json` is once again the 3-member OEL file; `config/group_members.json` records all 4 members for the report author block only.
-- `pytest` no longer mutates tracked artifacts: `export_numbers(write=False)` is used by contract tests, quick mode writes only `results/quick/MANIFEST.json`, and the Stage 1 benchmark test writes to `tmp_path`.
+- `pytest` no longer mutates tracked artifacts: `export_numbers(write=False)` is used by contract tests, quick mode writes only under `results/quick/`, and the Stage 1 benchmark test writes to `tmp_path`.
+- Corrected the canonical facts in the report and README: instance `432382d9` has the two OEL twists `fog_partial_observability` and `one_way_streets`; the project extension uses `cold_chain` and `hazmat`; the three triggers are road closure (slot 3), rush parcel (slot 4), and vehicle breakdown (slot 6).
 
-### Changed
-- `report/stamp.tex` now defines both `\stampline` (3-member output stamp) and `\reportauthors` (4-member report roster); `report/main.tex` uses `\reportauthors`.
-- Added `docs/csp_feasibility_analysis.md` and `PD11` documenting the Option A wave/trip CSP model, replacing the infeasible one-parcel-per-slot interpretation.
-- `results/MANIFEST.json` is now generated provenance and git-ignored; full `run_all.py` runs regenerate it.
+### Verified
+- `pytest -q`: **256 passed, 1 deselected** (191.97s).
+- `pytest -m slow -q`: **1 passed, 256 deselected** (342.51s); clean-clone two-run determinism and official-artifact hash isolation both pass.
+- `python run_all.py`: **9/9 stages COMPLETED**, 1450.1676s, all completeness flags true.
+- `python run_all.py --quick`: **9/9 stages COMPLETED**, 114.625s, official artifacts unchanged.
+- `python report/check_numbers.py`: **PASSED** — 24 stamped captions, 39/67 macros verified, 11 figures, all citations present.
+- Report length: **9 pages** (compiled TeX PDF) and **10 pages** (Word DOCX), within the required 8-10 pages including references.
+- Full release gate: `git status` clean after the release commit, no live LLM calls, and `v2.0.0` tag created.
 
 ## [1.5.0] - 2026-12-11 (P5 — Control Tower Dashboard)
 
